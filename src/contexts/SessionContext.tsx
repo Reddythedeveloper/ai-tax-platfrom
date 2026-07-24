@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { User, Role } from '../data/schema';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import type { ReactNode } from 'react';
+import type { User, Role } from '../data/schema';
 import { getUserById, getUsers } from '../data/mockDb';
-
 interface SessionContextValue {
   currentUser: User;
   activeRole: Role;

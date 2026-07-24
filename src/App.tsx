@@ -1,19 +1,24 @@
-import { RouterProvider } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import { SessionProvider } from './contexts/SessionContext';
-import { router } from './router/routes';
+import { AppShell } from './components/AppShell';
+import AppRoutes from './router/routes';
 
 /**
- * App root — Phase 0.
- * Wraps the entire app in SessionProvider (role/user context)
- * and RouterProvider (route-based navigation).
- *
+ * App root — Phase 1.
  * SessionProvider sits ABOVE the router so role/user state
  * persists across route changes (Phase0_Blueprint.md Section 7).
+ * AppShell wraps all routes to provide consistent navigation frame.
+ * 
+ * SIMULATED: No real auth — SessionContext picks default user on mount.
  */
 function App() {
   return (
     <SessionProvider>
-      <RouterProvider router={router} />
+      <BrowserRouter>
+        <AppShell>
+          <AppRoutes />
+        </AppShell>
+      </BrowserRouter>
     </SessionProvider>
   );
 }

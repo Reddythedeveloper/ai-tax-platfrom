@@ -1,4 +1,4 @@
-import {
+import type {
   User, Client, Return, Document, ReturnField, Task, Message, AIOutput
 } from './schema';
 

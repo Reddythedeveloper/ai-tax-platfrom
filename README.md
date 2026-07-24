@@ -1,32 +1,38 @@
-# React + TypeScript + Vite
+# AI Tax Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A case study implementation of a modern, multi-role web application for tax professionals and clients.
 
-Currently, two official plugins are available:
+## Project Status
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Phase 0 (Foundation)**: Completed (Data models, mock data layer, session context, basic setup)
+- **Phase 1 (Shell & Orientation)**: Completed (Role-aware navigation, account switcher modal, dual-role banner, new client "Start here" homepage)
+- **Phase 2 (TBD)**: Pending
+- **Phase 3 (TBD)**: Pending
+- **Phase 4 (TBD)**: Pending
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Framework**: React 18 + TypeScript + Vite
+- **Styling**: Vanilla CSS (CSS custom properties, CSS-in-JS for components)
+- **Routing**: React Router DOM (`react-router-dom`)
+- **State Management**: React Context (`SessionContext`)
 
-## Expanding the Oxlint configuration
+## Getting Started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Key Features Implemented
+
+* **Multi-Role Support**: Supports Preparer, Taxpayer, and Reviewer roles. 
+* **Seamless Account Switching**: Integrated Slack-style account switcher to change current role context and active user.
+* **Dual-Role Handling**: Special banner for users who have both professional (preparer) and client (taxpayer) roles.
+* **Task-First Client Homepage**: Task-list-first homepage approach with a hero "Start here" highlighted task for new clients.
+* **Mock Data Layer**: Seeded data to simulate a live database with relationships between users, clients, returns, tasks, and documents.

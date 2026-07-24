@@ -8,7 +8,7 @@ import {
   seedMessages,
   seedAIOutputs
 } from './seed';
-import { User, Client, Return, Document, ReturnField, Task, Message, AIOutput } from './schema';
+import type { User, Client, Return, Document, ReturnField, Task, Message, AIOutput } from './schema';
 
 let users = [...seedUsers];
 let clients = [...seedClients];
