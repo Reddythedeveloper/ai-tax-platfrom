@@ -15,7 +15,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const getNavItems = () => {
     switch (activeRole) {
       case 'taxpayer':
-      case 'business_owner':
         return [
           { icon: '🏠', label: 'Home', path: '/' },
           { icon: '📄', label: 'Documents', path: '/documents' },
@@ -23,8 +22,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           { icon: '✅', label: 'Tasks', path: '/tasks' },
         ];
       case 'preparer':
-      case 'seasonal_staff':
-      case 'admin':
         return [
           { icon: '📊', label: 'Dashboard', path: '/' },
           { icon: '📑', label: 'My Returns', path: '/returns' },
@@ -52,8 +49,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const roles: Record<string, string> = {
       'preparer': 'Preparer',
       'taxpayer': 'Client',
-      'reviewer': 'Reviewer',
-      'admin': 'Admin'
+      'reviewer': 'Reviewer'
     };
     return roles[role] || role;
   };

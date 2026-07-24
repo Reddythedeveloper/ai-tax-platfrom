@@ -4,6 +4,7 @@ import { getClients } from '../data/mockDb';
 import NewClientHome from '../pages/NewClientHome';
 import PreparerHomeStub from '../pages/PreparerHomeStub';
 import ReviewerHomeStub from '../pages/ReviewerHomeStub';
+import ReturningClientHome from '../pages/ReturningClientHome';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -27,6 +28,8 @@ function HomePage() {
     return <PreparerHomeStub />;
   }
   
+
+
   // For taxpayer role, check onboarding status
   if (activeRole === 'taxpayer') {
     const clients = getClients();
@@ -34,8 +37,8 @@ function HomePage() {
     if (clientRecord && clientRecord.onboardingStatus === 'new') {
       return <NewClientHome />;
     }
-    // Returning client — show placeholder for now (Phase 2 will build full dashboard)
-    return <PlaceholderPage title="My Tax Returns" />;
+    // Returning client
+    return <ReturningClientHome />;
   }
   
   // Default for other roles

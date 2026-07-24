@@ -37,6 +37,14 @@ export default function PreparerHomeStub() {
         </p>
       </header>
 
+      {/* Permissions Statement */}
+      <div style={{ backgroundColor: 'var(--surface-elevated)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
+        <h3 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '0.5rem', fontWeight: 600 }}>Your access</h3>
+        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.9rem' }}>
+          You can edit and submit returns assigned to you.
+        </p>
+      </div>
+
       <div style={{
         backgroundColor: '#1a1d27',
         border: '1px solid #2e3348',

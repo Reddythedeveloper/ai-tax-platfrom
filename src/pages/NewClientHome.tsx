@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from '../contexts/SessionContext';
 import {
   getClients,
@@ -151,6 +151,12 @@ export default function NewClientHome() {
   const remainingTasks = tasks.slice(1);
   const actionMessages = messages.filter(m => m.requiresAction && m.ownerOfNextAction === currentUser.id);
 
+  const completedTasksCount = tasks.filter(t => t.status === 'done').length;
+  const totalTasksCount = tasks.length;
+  const progressPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+
+  const [isExpanded, setIsExpanded] = useState(false);
+
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
       {/* Welcome header */}
@@ -169,9 +175,28 @@ export default function NewClientHome() {
         </p>
       </header>
 
+      {/* Permissions Statement */}
+      <div style={{ backgroundColor: 'var(--surface-elevated)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
+        <h3 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '0.5rem', fontWeight: 600 }}>Your access</h3>
+        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.9rem' }}>
+          You can view your return and upload documents; edits require preparer approval.
+        </p>
+      </div>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: '2rem', alignItems: 'start' }}>
         {/* Main column — tasks */}
         <div>
+          {/* Progress Bar */}
+          <div style={{ marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600 }}>Onboarding Progress</span>
+              <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{completedTasksCount} of {totalTasksCount} items complete</span>
+            </div>
+            <div style={{ height: '8px', backgroundColor: 'var(--surface-elevated)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${progressPercent}%`, backgroundColor: 'var(--success)', transition: 'width 0.3s ease' }} />
+            </div>
+          </div>
+
           {/* Hero "Start here" card */}
           {heroTask && (() => {
             const urg = getUrgency(heroTask.dueDate);
@@ -265,75 +290,100 @@ export default function NewClientHome() {
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {remainingTasks.map(task => {
-                const urg = getUrgency(task.dueDate);
+              {remainingTasks.length > 0 && (() => {
+                const visibleTasks = isExpanded ? remainingTasks : remainingTasks.slice(0, 1);
                 return (
-                  <div
-                    key={task.id}
-                    style={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
-                      padding: '1rem 1.25rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      opacity: task.status === 'done' ? 0.5 : 1,
-                      cursor: 'pointer',
-                      transition: 'background-color 0.15s ease',
-                    }}
-                    onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--surface-elevated)'}
-                    onMouseOut={e => e.currentTarget.style.backgroundColor = 'var(--surface)'}
-                  >
-                    <div style={{
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '50%',
-                      backgroundColor: statusDotColor(task.status),
-                      flexShrink: 0,
-                    }} />
+                  <>
+                    {visibleTasks.map(task => {
+                      const urg = getUrgency(task.dueDate);
+                      return (
+                        <div
+                          key={task.id}
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '8px',
+                            padding: '1rem 1.25rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.75rem',
+                            opacity: task.status === 'done' ? 0.5 : 1,
+                            cursor: 'pointer',
+                            transition: 'background-color 0.15s ease',
+                          }}
+                          onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--surface-elevated)'}
+                          onMouseOut={e => e.currentTarget.style.backgroundColor = 'var(--surface)'}
+                        >
+                          <div style={{
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            backgroundColor: statusDotColor(task.status),
+                            flexShrink: 0,
+                          }} />
 
-                    <div style={{ flex: 1 }}>
-                      <div style={{
-                        color: 'var(--text-primary)',
-                        fontWeight: 500,
-                        fontSize: '0.9rem',
-                        textDecoration: task.status === 'done' ? 'line-through' : 'none',
-                      }}>
-                        {task.title}
-                      </div>
-                      <span style={{ color: urgencyColor(urg), fontSize: '0.8rem' }}>
-                        {formatDate(task.dueDate)} · {urgencyLabel(urg)}
-                      </span>
-                    </div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{
+                              color: 'var(--text-primary)',
+                              fontWeight: 500,
+                              fontSize: '0.9rem',
+                              textDecoration: task.status === 'done' ? 'line-through' : 'none',
+                            }}>
+                              {task.title}
+                            </div>
+                            <span style={{ color: urgencyColor(urg), fontSize: '0.8rem' }}>
+                              {formatDate(task.dueDate)} · {urgencyLabel(urg)}
+                            </span>
+                          </div>
 
-                    {task.ownerRole !== 'taxpayer' && (
-                      <span style={{
-                        backgroundColor: 'var(--surface-elevated)',
-                        color: 'var(--text-muted)',
-                        padding: '2px 8px',
-                        borderRadius: '12px',
-                        fontSize: '0.7rem',
-                        textTransform: 'capitalize',
-                      }}>
-                        {task.ownerRole}
-                      </span>
+                          {task.ownerRole !== 'taxpayer' && (
+                            <span style={{
+                              backgroundColor: 'var(--surface-elevated)',
+                              color: 'var(--text-muted)',
+                              padding: '2px 8px',
+                              borderRadius: '12px',
+                              fontSize: '0.7rem',
+                              textTransform: 'capitalize',
+                            }}>
+                              {task.ownerRole}
+                            </span>
+                          )}
+
+                          <span style={{
+                            backgroundColor: statusDotColor(task.status),
+                            color: '#fff',
+                            padding: '2px 8px',
+                            borderRadius: '12px',
+                            fontSize: '0.7rem',
+                            fontWeight: 600,
+                            textTransform: 'capitalize',
+                          }}>
+                            {task.status.replace('_', ' ')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {remainingTasks.length > 1 && (
+                      <button
+                        onClick={() => setIsExpanded(!isExpanded)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--accent)',
+                          padding: '0.5rem',
+                          cursor: 'pointer',
+                          fontWeight: 500,
+                          textAlign: 'center',
+                          marginTop: '0.5rem',
+                          fontSize: '0.9rem'
+                        }}
+                      >
+                        {isExpanded ? 'Show less' : `Show ${remainingTasks.length - 1} more items`}
+                      </button>
                     )}
-
-                    <span style={{
-                      backgroundColor: statusDotColor(task.status),
-                      color: '#fff',
-                      padding: '2px 8px',
-                      borderRadius: '12px',
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      textTransform: 'capitalize',
-                    }}>
-                      {task.status.replace('_', ' ')}
-                    </span>
-                  </div>
+                  </>
                 );
-              })}
+              })()}
 
               {remainingTasks.length === 0 && (
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', padding: '1rem' }}>
