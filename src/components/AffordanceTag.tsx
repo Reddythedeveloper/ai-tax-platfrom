@@ -1,20 +1,15 @@
-import { DataState } from '../data/schema';
+import React from 'react';
+import type { DataState } from '../data/schema';
+import InteractionStateToken from './InteractionStateToken';
 
 interface AffordanceTagProps {
   state: DataState;
 }
 
 /**
- * AffordanceTag — visual indicator for field editability/state.
- * Phase 0: Placeholder only.
- * Phase 4+: Will render visual affordance cues for clickable vs editable vs locked states (Ch08).
+ * AffordanceTag — delegates to InteractionStateToken (Ch08).
  */
 export default function AffordanceTag({ state }: AffordanceTagProps) {
-  // TODO: Phase 4 — implement affordance visual language
-  void state;
-  return (
-    <span className="affordance-tag">
-      {/* Placeholder — will show data state affordance */}
-    </span>
-  );
+  return <InteractionStateToken state={state} />;
 }
+

@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
 import { AccountSwitcherModal } from './AccountSwitcherModal';
 import { DualRoleBanner } from './DualRoleBanner';
+import GlobalSearchBar from './GlobalSearchBar';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -72,6 +73,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           Tax<span style={{ color: 'var(--accent)' }}>Flow</span>
         </div>
         
+        {/* Challenge 09b Stage 2: Global Search Bar */}
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', margin: '0 2rem' }}>
+          <GlobalSearchBar />
+        </div>
+
         {currentUser && (
           <button 
             onClick={() => setIsSwitcherOpen(true)}

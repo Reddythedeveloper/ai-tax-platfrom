@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
+import type { Role } from '../data/schema';
 
 interface AccountSwitcherModalProps {
   isOpen: boolean;
@@ -26,6 +28,7 @@ const roleIcons: Record<string, string> = {
 
 export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOpen, onClose }) => {
   const { currentUser, activeRole, switchRole, switchUser, availableUsers } = useSession();
+  const navigate = useNavigate();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -143,7 +146,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
           {currentUser?.roles.filter((r: string) => allowedRoles.includes(r)).map((role: string) => (
             <button
               key={role}
-              onClick={() => { switchRole(role); onClose(); }}
+              onClick={() => { switchRole(role as Role); onClose(); navigate('/'); }}
               className="focus-ring"
               style={{
                 width: '100%',
@@ -183,7 +186,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
             {otherUsers.map((user: any) => (
               <button
                 key={user.id}
-                onClick={() => { switchUser(user.id); onClose(); }}
+                onClick={() => { switchUser(user.id); onClose(); navigate('/'); }}
                 className="focus-ring"
                 style={{
                   width: '100%',

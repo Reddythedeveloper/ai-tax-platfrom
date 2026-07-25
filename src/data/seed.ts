@@ -100,14 +100,14 @@ export const seedReturnFields: ReturnField[] = [
 
   // ret-6 (pending_client_action) - 5 fields, mix editable/ai_generated
   { id: 'rf-33', returnId: 'ret-6', label: 'Wages', value: 78000, sourceDocumentId: 'doc-16', sourcePage: 'Page 1', transformation: 'Extracted', dataState: 'editable', confidenceScore: 100 },
-  { id: 'rf-34', returnId: 'ret-6', label: 'Missing 1099 Income', value: 0, sourceDocumentId: 'doc-17', sourcePage: 'Unknown', transformation: 'Pending client', dataState: 'editable', confidenceScore: 100 },
+  { id: 'rf-34', returnId: 'ret-6', label: 'Missing 1099 Income', value: 0, sourceDocumentId: 'doc-17', sourcePage: 'Unknown', transformation: 'Pending client', dataState: 'requires_approval', confidenceScore: 100 },
   { id: 'rf-35', returnId: 'ret-6', label: 'Preliminary AGI', value: 78000, sourceDocumentId: 'doc-16', sourcePage: 'Calculated', transformation: 'Sum', dataState: 'ai_generated', confidenceScore: 85 },
   { id: 'rf-36', returnId: 'ret-6', label: 'Standard Deduction', value: 13850, sourceDocumentId: 'doc-16', sourcePage: 'System', transformation: 'Table', dataState: 'ai_generated', confidenceScore: 99 },
   { id: 'rf-37', returnId: 'ret-6', label: 'Taxable Income', value: 64150, sourceDocumentId: 'doc-16', sourcePage: 'Calculated', transformation: 'Subtraction', dataState: 'ai_generated', confidenceScore: 88 },
 
   // ret-7 (blocked) - 3 fields, all editable
   { id: 'rf-38', returnId: 'ret-7', label: 'Reported Wages (Incorrect)', value: 150000, sourceDocumentId: 'doc-18', sourcePage: 'Page 1', transformation: 'Manual entry', dataState: 'editable', confidenceScore: 100 },
-  { id: 'rf-39', returnId: 'ret-7', label: 'Corrected Wages', value: 0, sourceDocumentId: 'doc-18', sourcePage: 'Pending', transformation: 'Awaiting updated W-2', dataState: 'editable', confidenceScore: 100 },
+  { id: 'rf-39', returnId: 'ret-7', label: 'Corrected Wages', value: 0, sourceDocumentId: 'doc-18', sourcePage: 'Pending', transformation: 'Awaiting updated W-2', dataState: 'requires_approval', confidenceScore: 100 },
   { id: 'rf-40', returnId: 'ret-7', label: 'Discrepancy Amount', value: 150000, sourceDocumentId: 'doc-18', sourcePage: 'Calculated', transformation: 'Difference', dataState: 'editable', confidenceScore: 100 }
 ];
 

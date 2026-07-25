@@ -4,11 +4,11 @@
  * Run with: npx tsx src/verify-phase2-logic.ts
  */
 
-import { seedReturns, seedTasks, seedMessages } from './data/seed';
+import { seedMessages } from './data/seed';
 import { calculatePriorityScore } from './utils/priorityScore';
 import { getUrgency } from './utils/urgency';
 import { getStatusLabel } from './data/statusLabels';
-import type { Return, Task } from './data/schema';
+import type { Return, Task, Message } from './data/schema';
 
 let passed = 0;
 let failed = 0;
@@ -65,15 +65,19 @@ const mockReturnBase: Return = {
   clientId: 'test-client',
   taxYear: 2024,
   status: 'in_preparation',
-  assignedPreparerId: 'user-1'
+  assignedPreparerId: 'user-1',
+  fields: [],
+  documents: [],
+  tasks: [],
+  messages: []
 };
 
 // Test A: Baseline vs Overdue
 const baselineScore = calculatePriorityScore(mockReturnBase, [], []);
 const overdueTask: Task = {
-  id: 't1', returnId: 'test-ret', title: 'Task', description: '',
-  status: 'open', ownerRole: 'preparer', dueDate: yesterday.toISOString(), 
-  linkedDocumentId: null, isClientVisible: true
+  id: 't1', returnId: 'test-ret', title: 'Task',
+  status: 'open', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: yesterday.toISOString(), 
+  linkedDocumentId: undefined
 };
 const overdueScore = calculatePriorityScore(mockReturnBase, [overdueTask], []);
 check("Overdue task increases score above baseline", overdueScore.score > baselineScore.score);
@@ -87,9 +91,9 @@ check("Blocked return gets massive priority bump (>1000)", blockedScore.score >=
 check("Blocked return changes primary action text to 'Unblock Return'", blockedScore.primaryActionText === 'Unblock Return');
 
 // Test C: Action Required Message
-const actionMsg = {
-  id: 'm1', returnId: 'test-ret', senderId: 'user-4', content: 'Help', timestamp: now.toISOString(),
-  visibility: 'client_visible' as const, linkedDocumentId: null, linkedTaskId: null,
+const actionMsg: Message = {
+  id: 'm1', returnId: 'test-ret', threadId: 't-1', senderId: 'user-4', content: 'Help', createdAt: now.toISOString(),
+  visibility: 'client_visible' as const, linkedDocumentId: undefined, linkedTaskId: undefined,
   requiresAction: true, ownerOfNextAction: 'user-1'
 };
 const msgScore = calculatePriorityScore(mockReturnBase, [], [actionMsg]);

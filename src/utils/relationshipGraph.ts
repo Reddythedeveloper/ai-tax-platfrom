@@ -36,7 +36,7 @@ export function getLinkedObjects(objectId: string): LinkedObject[] {
       addLinked({ id: m.id, type: 'message', name: `Thread: ${m.content.substring(0, 30)}...`, icon: '💬', path: `/messages?thread=${m.threadId}` });
     });
     tasks.filter(t => t.returnId === objectId).forEach(t => {
-      addLinked({ id: t.id, type: 'task', name: t.title, icon: '✅', path: `/tasks/${t.id}` });
+      addLinked({ id: t.id, type: 'task', name: t.title, icon: '✅', path: `/tasks?highlight=${t.id}` });
     });
   }
 
@@ -53,7 +53,7 @@ export function getLinkedObjects(objectId: string): LinkedObject[] {
     });
     // Tasks linking to this doc
     tasks.filter(t => t.linkedDocumentId === objectId).forEach(t => {
-      addLinked({ id: t.id, type: 'task', name: t.title, icon: '✅', path: `/tasks/${t.id}` });
+      addLinked({ id: t.id, type: 'task', name: t.title, icon: '✅', path: `/tasks?highlight=${t.id}` });
     });
   }
 
@@ -69,7 +69,7 @@ export function getLinkedObjects(objectId: string): LinkedObject[] {
     }
     if (msg.linkedTaskId) {
       const task = tasks.find(t => t.id === msg.linkedTaskId);
-      if (task) addLinked({ id: task.id, type: 'task', name: task.title, icon: '✅', path: `/tasks/${task.id}` });
+      if (task) addLinked({ id: task.id, type: 'task', name: task.title, icon: '✅', path: `/tasks?highlight=${task.id}` });
     }
   }
 

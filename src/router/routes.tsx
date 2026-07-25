@@ -13,11 +13,16 @@ import ReturnsPage from '../pages/ReturnsPage';
 import DocumentsPage from '../pages/DocumentsPage';
 import TasksPage from '../pages/TasksPage';
 
-function PlaceholderPage({ title }: { title: string }) {
+function NotFoundPage() {
   return (
-    <div style={{ padding: '2rem', fontFamily: 'Inter, sans-serif' }}>
-      <h1 style={{ color: '#e8eaed' }}>{title}</h1>
-      <p style={{ color: '#6b7280' }}>This page will be implemented in a later phase.</p>
+    <div style={{ padding: '4rem 2rem', textAlign: 'center', fontFamily: 'Inter, sans-serif' }}>
+      <h1 style={{ color: 'var(--danger)', fontSize: '2.5rem', marginBottom: '1rem' }}>404 — Page Not Found</h1>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '2rem' }}>
+        The page or URL you requested does not exist in this application.
+      </p>
+      <a href="/" style={{ backgroundColor: 'var(--accent)', color: '#fff', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', fontWeight: 600 }}>
+        Return to Home / Dashboard
+      </a>
     </div>
   );
 }
@@ -25,13 +30,9 @@ function PlaceholderPage({ title }: { title: string }) {
 function HomePage() {
   const { currentUser, activeRole } = useSession();
   
-  if (!currentUser) return <PlaceholderPage title="Loading..." />;
+  if (!currentUser) return <div style={{ padding: '2rem', color: 'var(--text-primary)' }}>Loading...</div>;
   
-  if (activeRole === 'reviewer') {
-    return <ReviewerHomeStub />;
-  }
-
-  if (activeRole === 'preparer') {
+  if (activeRole === 'reviewer' || activeRole === 'admin' || activeRole === 'preparer') {
     return <Dashboard />;
   }
 
@@ -47,7 +48,7 @@ function HomePage() {
   }
   
   // Default for other roles
-  return <PlaceholderPage title="Dashboard" />;
+  return <Dashboard />;
 }
 
 export default function AppRoutes() {
@@ -55,19 +56,19 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/clients" element={<ClientsPage />} />
-      <Route path="/clients/:id" element={<PlaceholderPage title="Client Detail" />} />
+      <Route path="/clients/:id" element={<ClientsPage />} />
       <Route path="/returns" element={<ReturnsPage />} />
-      <Route path="/returns/:id" element={<PlaceholderPage title="Return Detail" />} />
+      <Route path="/returns/:id" element={<ReturnReview />} />
       <Route path="/returns/:id/review" element={<ReturnReview />} />
       <Route path="/returns/:id/status" element={<ReturnStatus />} />
       <Route path="/documents" element={<DocumentsPage />} />
-      <Route path="/documents/:id" element={<PlaceholderPage title="Document Detail" />} />
+      <Route path="/documents/:id" element={<DocumentsPage />} />
       <Route path="/tasks" element={<TasksPage />} />
-      <Route path="/tasks/:id" element={<PlaceholderPage title="Task Detail" />} />
+      <Route path="/tasks/:id" element={<TasksPage />} />
       <Route path="/messages" element={<Messages />} />
-      <Route path="/review" element={<PlaceholderPage title="Review Queue" />} />
-      <Route path="/flagged" element={<PlaceholderPage title="Flagged Items" />} />
-      <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
+      <Route path="/review" element={<Dashboard />} />
+      <Route path="/flagged" element={<Dashboard />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

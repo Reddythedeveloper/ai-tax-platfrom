@@ -1,7 +1,8 @@
 import React from 'react';
-import type { Message } from '../data/schema';
+import type { Message, DataState } from '../data/schema';
 import { getUserName, getUserRoleLabel } from '../data/mockDb';
 import RelatedObjectsPanel from './RelatedObjectsPanel';
+import InteractionStateToken from './InteractionStateToken';
 
 interface Props {
   message: Message;
@@ -13,6 +14,12 @@ export default function MessageThread({ message }: Props) {
   const borderColor = isClientVisible ? 'rgba(34, 197, 94, 0.2)' : 'rgba(99, 102, 241, 0.2)';
   const icon = isClientVisible ? '👁️' : '🔒';
   const label = isClientVisible ? 'Client Visible' : 'Internal Only';
+
+  const getMsgDataState = (): DataState => {
+    if (message.requiresAction) return 'requires_approval';
+    if (message.visibility === 'internal') return 'editable';
+    return 'verified';
+  };
 
   let anchorText = '';
   if (message.linkedDocumentId) anchorText = `Re: Document (${message.linkedDocumentId})`;
@@ -86,6 +93,7 @@ export default function MessageThread({ message }: Props) {
               )}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <InteractionStateToken state={getMsgDataState()} />
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontSize: '1rem' }}>{icon}</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{label}</span>

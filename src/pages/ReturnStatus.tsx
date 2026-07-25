@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
 import { getReturnsByClient, getClients, getTasksByReturn, getUserName, getReturns } from '../data/mockDb';
 import StatusStepper from '../components/StatusStepper';
@@ -11,6 +11,7 @@ import { getStatusLabel } from '../data/statusLabels';
 export default function ReturnStatus() {
   const { id: returnId } = useParams<{ id: string }>();
   const { currentUser, activeRole } = useSession();
+  const navigate = useNavigate();
 
   const data = useMemo(() => {
     // For mock purposes, find the return across all clients
@@ -56,7 +57,12 @@ export default function ReturnStatus() {
       </header>
 
       {isBlocked && blockingTask && (
-        <BlockedBanner blockerName={blockingTask.title} ownerName={blockerOwner} />
+        <BlockedBanner
+          blockerName={blockingTask.title}
+          ownerName={blockerOwner}
+          actionText="Review Blocker & Docs →"
+          onAction={() => navigate(`/returns/${currentReturn.id}/review${blockingTask.linkedDocumentId ? `?doc=${blockingTask.linkedDocumentId}` : ''}`)}
+        />
       )}
 
       <div style={{ marginBottom: '3rem' }}>
@@ -112,13 +118,20 @@ export default function ReturnStatus() {
                   }}>
                     {idx + 1}
                   </div>
-                  <div style={{
-                    backgroundColor: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '8px',
-                    padding: '1rem',
-                    flex: 1
-                  }}>
+                  <div
+                    onClick={() => navigate(`/returns/${currentReturn.id}/review${task.linkedDocumentId ? `?doc=${task.linkedDocumentId}` : ''}`)}
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '8px',
+                      padding: '1rem',
+                      flex: 1,
+                      cursor: 'pointer',
+                      transition: 'background-color 0.15s ease',
+                    }}
+                    onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--surface-elevated)'}
+                    onMouseOut={e => e.currentTarget.style.backgroundColor = 'var(--surface)'}
+                  >
                     <div style={{ color: 'var(--text-primary)', fontWeight: 500, marginBottom: '0.25rem' }}>{task.title}</div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                       Owner: {task.ownerRole.charAt(0).toUpperCase() + task.ownerRole.slice(1)}

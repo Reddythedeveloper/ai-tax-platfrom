@@ -5,8 +5,7 @@
  */
 
 import { seedUsers, seedClients } from './data/seed';
-import { getClients, getReturnsByClient, getTasksByReturn, getDocumentsByReturn, getMessagesByReturn, getReturns, getTasks, getMessages, getAIOutputs } from './data/mockDb';
-import { getFakeAIOutput } from './ai/aiStub';
+import { getReturnsByClient, getTasksByReturn, getDocumentsByReturn, getReturns, getTasks, getMessages, getAIOutputs } from './data/mockDb';
 
 let passed = 0;
 let failed = 0;

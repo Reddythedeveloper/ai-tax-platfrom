@@ -5,8 +5,8 @@
  */
 
 import { seedUsers, seedClients, seedReturns, seedDocuments, seedReturnFields, seedTasks, seedMessages, seedAIOutputs, generateLargeReturnData } from './data/seed';
-import { ReturnStatus, DataState } from './data/schema';
-import { getUsers, getUserById, getClients, getReturnById, getReturnsByClient, getDocumentsByReturn, getFieldsByReturn, getTasksByReturn, getTasksByUser, getMessagesByReturn, getMessagesByThread, getAIOutputs, getAIOutputByEntity } from './data/mockDb';
+import type { ReturnStatus, DataState } from './data/schema';
+import { getUsers, getUserById, getReturnsByClient, getDocumentsByReturn, getFieldsByReturn, getTasksByReturn, getTasksByUser, getMessagesByReturn, getMessagesByThread, getAIOutputs, getAIOutputByEntity } from './data/mockDb';
 import { getFakeAIOutput } from './ai/aiStub';
 
 let passed = 0;

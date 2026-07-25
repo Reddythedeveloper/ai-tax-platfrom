@@ -1,4 +1,4 @@
-import { AIOutput, AIOutputType } from '../data/schema';
+import type { AIOutput, AIOutputType } from '../data/schema';
 
 /**
  * SIMULATED — not a real AI model.

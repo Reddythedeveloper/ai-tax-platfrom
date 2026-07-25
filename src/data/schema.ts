@@ -2,7 +2,7 @@ export type Role = 'taxpayer' | 'business_owner' | 'preparer' | 'reviewer' | 'ad
 
 export type ReturnStatus = 'not_started' | 'gathering_docs' | 'in_preparation' | 'pending_review' | 'pending_client_action' | 'filed' | 'blocked';
 
-export type DataState = 'ai_generated' | 'verified' | 'locked' | 'editable';
+export type DataState = 'ai_generated' | 'verified' | 'locked' | 'editable' | 'requires_approval';
 
 export type TaskStatus = 'open' | 'in_progress' | 'blocked' | 'done';
 

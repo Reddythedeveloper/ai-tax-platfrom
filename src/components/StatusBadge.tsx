@@ -1,4 +1,4 @@
-import { ReturnStatus } from '../data/schema';
+import type { ReturnStatus } from '../data/schema';
 
 interface StatusBadgeProps {
   status: ReturnStatus;

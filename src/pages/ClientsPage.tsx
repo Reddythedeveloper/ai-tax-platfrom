@@ -3,6 +3,7 @@ import { useSession } from '../contexts/SessionContext';
 import { getReturnsByPreparer, getClients, getClientNameByClientId, getUserById } from '../data/mockDb';
 import { getStatusLabel } from '../data/statusLabels';
 import { useNavigate } from 'react-router-dom';
+import { useLocalSearch } from '../hooks/useLocalSearch';
 
 export default function ClientsPage() {
   const { currentUser, activeRole } = useSession();
@@ -11,10 +12,7 @@ export default function ClientsPage() {
   const clientData = useMemo(() => {
     if (!currentUser) return [];
 
-    // Get all returns assigned to this preparer
     const myReturns = getReturnsByPreparer(currentUser.id);
-    
-    // Group returns by clientId and resolve to names
     const clientMap = new Map<string, { clientId: string; clientName: string; returns: typeof myReturns }>();
     
     for (const ret of myReturns) {
@@ -31,22 +29,51 @@ export default function ClientsPage() {
     return Array.from(clientMap.values());
   }, [currentUser]);
 
+  // Stage 1 Local Search (Ch09b)
+  const { query, setQuery, filteredItems: searchedClients } = useLocalSearch(
+    clientData,
+    ['clientName', 'clientId']
+  );
+
   if (!currentUser) return null;
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <h1 style={{ color: 'var(--text-primary)', fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 700 }}>
-        Clients
-      </h1>
-      <p style={{ color: 'var(--text-secondary)', margin: '0 0 2rem 0' }}>
-        {clientData.length} clients with active returns assigned to you.
-      </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.5rem' }}>
+        <div>
+          <h1 style={{ color: 'var(--text-primary)', fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 700 }}>
+            Clients
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
+            {clientData.length} clients with active returns assigned to you.
+          </p>
+        </div>
 
-      {clientData.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)' }}>No clients found.</p>
+        {/* Stage 1 Search Bar (Ch09b) */}
+        <div style={{ width: '300px' }}>
+          <input
+            type="text"
+            placeholder="🔍 Search clients..."
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            style={{
+              width: '100%',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
+              borderRadius: '6px',
+              padding: '8px 12px',
+              color: 'var(--text-primary)',
+              fontSize: '0.9rem',
+            }}
+          />
+        </div>
+      </div>
+
+      {searchedClients.length === 0 ? (
+        <p style={{ color: 'var(--text-muted)' }}>No clients found matching query.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {clientData.map(cd => (
+          {searchedClients.map(cd => (
             <div key={cd.clientId} style={{
               backgroundColor: 'var(--surface)',
               border: '1px solid var(--border)',
@@ -96,3 +123,4 @@ export default function ClientsPage() {
     </div>
   );
 }
+

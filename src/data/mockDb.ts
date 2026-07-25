@@ -140,3 +140,19 @@ export function getMessagesByClient(clientId: string): Message[] {
   return messages.filter(m => clientReturns.includes(m.returnId));
 }
 
+export function updateField(fieldId: string, updates: Partial<ReturnField>): void {
+  const idx = returnFields.findIndex(f => f.id === fieldId);
+  if (idx !== -1) {
+    returnFields[idx] = { ...returnFields[idx], ...updates };
+  }
+}
+
+export function addMessage(msg: Message): void {
+  messages = [msg, ...messages];
+}
+
+export function addDocument(doc: Document): void {
+  documents = [doc, ...documents];
+}
+
+
