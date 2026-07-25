@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSession } from '../contexts/SessionContext';
-import { getClients, getReturnsByClient, getTasksByReturn, getDocumentsByReturn, getMessagesByReturn } from '../data/mockDb';
+import { getClients, getReturnsByClient, getTasksByClient, getDocumentsByClient, getMessagesByClient } from '../data/mockDb';
 
 function ReturnStatusBadge({ status }: { status: string }) {
   const statusMap: Record<string, { bg: string; text: string; label: string }> = {
@@ -42,9 +42,9 @@ export default function ReturningClientHome() {
     const currentReturn = returns[0];
     if (!currentReturn) return null;
 
-    const tasks = getTasksByReturn(currentReturn.id);
-    const documents = getDocumentsByReturn(currentReturn.id);
-    const messages = getMessagesByReturn(currentReturn.id);
+    const tasks = getTasksByClient(client.id);
+    const documents = getDocumentsByClient(client.id);
+    const messages = getMessagesByClient(client.id);
 
     return { client, currentReturn, tasks, documents, messages };
   }, [currentUser]);

@@ -4,6 +4,8 @@ import { useSession } from '../contexts/SessionContext';
 import { getReturnsByClient, getClients, getTasksByReturn, getUserName, getReturns } from '../data/mockDb';
 import StatusStepper from '../components/StatusStepper';
 import BlockedBanner from '../components/BlockedBanner';
+import RelatedObjectsPanel from '../components/RelatedObjectsPanel';
+import ContextualBackLink from '../components/ContextualBackLink';
 import { getStatusLabel } from '../data/statusLabels';
 
 export default function ReturnStatus() {
@@ -43,6 +45,7 @@ export default function ReturnStatus() {
 
   return (
     <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+      <ContextualBackLink />
       <header style={{ marginBottom: '2rem' }}>
         <h1 style={{ color: 'var(--text-primary)', margin: '0 0 0.5rem 0', fontSize: '1.75rem', fontWeight: 700 }}>
           {currentReturn.taxYear} Tax Return
@@ -126,6 +129,10 @@ export default function ReturnStatus() {
             </div>
           )}
         </div>
+      </div>
+
+      <div style={{ marginTop: '3rem', borderTop: '1px solid var(--border)', paddingTop: '1.5rem' }}>
+        <RelatedObjectsPanel objectId={currentReturn.id} />
       </div>
     </div>
   );

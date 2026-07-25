@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSession } from '../contexts/SessionContext';
-import { seedReturns, seedTasks, seedMessages, seedUsers } from '../data/seed';
+import { getReturns, getTasksByReturn, getMessagesByReturn, getUsers } from '../data/mockDb';
 import { calculatePriorityScore, type ScoredReturn } from '../utils/priorityScore';
 import RankedActionList from '../components/RankedActionList';
 
@@ -14,18 +14,14 @@ export default function Dashboard() {
     if (!currentUser) return [];
     
     // Filter returns based on role
-    let returnsToScore = seedReturns;
+    let returnsToScore = getReturns();
     if (activeRole !== 'admin' && activeRole !== 'manager') {
-      returnsToScore = seedReturns.filter(r => r.assignedPreparerId === currentUser.id);
+      returnsToScore = getReturns().filter(r => r.assignedPreparerId === currentUser.id);
     }
 
     const scored: ScoredReturn[] = returnsToScore.map(r => {
-      const tasks = seedTasks.filter(t => t.returnId === r.id);
-      const messages = seedMessages.filter(m => {
-        // Mock simplification: normally we'd link messages to returns via anchors
-        // For now, just pretend some messages match if we don't have robust linking.
-        return true; 
-      });
+      const tasks = getTasksByReturn(r.id);
+      const messages = getMessagesByReturn(r.id);
       return calculatePriorityScore(r, tasks, messages);
     });
 
@@ -47,10 +43,10 @@ export default function Dashboard() {
       }, {} as Record<string, ScoredReturn[]>);
 
       return Object.entries(grouped).map(([prepId, items]) => {
-        const preparer = seedUsers.find(u => u.id === prepId);
+        const preparer = getUsers().find(u => u.id === prepId);
         return (
           <div key={prepId} style={{ marginBottom: '3rem' }}>
-            <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
+            <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.50rem' }}>
               Assigned to: {preparer?.name || prepId} ({items.length})
             </h3>
             <RankedActionList items={items} activeRole={activeRole || 'preparer'} />
@@ -65,7 +61,7 @@ export default function Dashboard() {
     const upcoming = scoredReturns.filter(r => r.urgencyLabel !== 'Overdue' && r.urgencyLabel !== 'Due Soon' && r.returnObj.status !== 'blocked');
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         {overdue.length > 0 && (
           <div>
             <h3 style={{ color: 'var(--danger)', fontSize: '1.1rem', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>

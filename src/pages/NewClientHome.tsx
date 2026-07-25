@@ -3,9 +3,9 @@ import { useSession } from '../contexts/SessionContext';
 import {
   getClients,
   getReturnsByClient,
-  getTasksByReturn,
-  getDocumentsByReturn,
-  getMessagesByReturn
+  getTasksByClient,
+  getDocumentsByClient,
+  getMessagesByClient
 } from '../data/mockDb';
 import type { Task } from '../data/schema';
 import { getUrgency, urgencyOrder, urgencyLabel, urgencyColor } from '../utils/urgency';
@@ -81,9 +81,9 @@ export default function NewClientHome() {
     const currentReturn = returns[0];
     if (!currentReturn) return null;
 
-    const allTasks = getTasksByReturn(currentReturn.id);
-    const documents = getDocumentsByReturn(currentReturn.id);
-    const messages = getMessagesByReturn(currentReturn.id);
+    const allTasks = getTasksByClient(client.id);
+    const documents = getDocumentsByClient(client.id);
+    const messages = getMessagesByClient(client.id);
 
     // Sort tasks by urgency (computed from dueDate), then by status
     const sortedTasks = [...allTasks].sort((a, b) => {

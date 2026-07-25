@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { useSession } from '../contexts/SessionContext';
-import { getReturnsByPreparer, getReturnsByClient, getClients, getDocumentsByReturn, getClientNameByClientId } from '../data/mockDb';
+import { getReturnsByPreparer, getReturnsByClient, getClients, getDocumentsByClient, getClientNameByClientId } from '../data/mockDb';
+import RelatedObjectsPanel from '../components/RelatedObjectsPanel';
+import ContextualBackLink from '../components/ContextualBackLink';
 
 export default function DocumentsPage() {
   const { currentUser, activeRole } = useSession();
@@ -23,21 +25,30 @@ export default function DocumentsPage() {
     }
 
     // Group by client
-    const clientMap = new Map<string, { clientName: string; documents: { name: string; type: string; uploadedAt: string; returnYear: number }[] }>();
+    const clientMap = new Map<string, { clientName: string; documents: { id: string; name: string; type: string; uploadedAt: string; returnYear: number }[] }>();
 
     for (const ret of returns) {
-      const clientName = getClientNameByClientId(ret.clientId);
       if (!clientMap.has(ret.clientId)) {
+        const clientName = getClientNameByClientId(ret.clientId);
         clientMap.set(ret.clientId, { clientName, documents: [] });
-      }
-      const docs = getDocumentsByReturn(ret.id);
-      for (const doc of docs) {
-        clientMap.get(ret.clientId)!.documents.push({
-          name: doc.name,
-          type: doc.type,
-          uploadedAt: doc.uploadedAt,
-          returnYear: ret.taxYear,
-        });
+        
+        // Fetch all documents for this client once
+        const docs = getDocumentsByClient(ret.clientId);
+        
+        for (const doc of docs) {
+          // We still need the returnYear, so find the matching return from our list
+          // Note: In a real app we'd likely denormalize returnYear or fetch it directly
+          const docReturn = returns.find(r => r.id === doc.returnId);
+          if (docReturn) {
+            clientMap.get(ret.clientId)!.documents.push({
+              id: doc.id,
+              name: doc.name,
+              type: doc.type,
+              uploadedAt: doc.uploadedAt,
+              returnYear: docReturn.taxYear,
+            });
+          }
+        }
       }
     }
 
@@ -50,6 +61,7 @@ export default function DocumentsPage() {
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+      <ContextualBackLink />
       <h1 style={{ color: 'var(--text-primary)', fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 700 }}>
         Documents
       </h1>
@@ -85,25 +97,28 @@ export default function DocumentsPage() {
               </div>
               <div style={{ padding: '0.5rem 0' }}>
                 {group.documents.map((doc, dIdx) => (
-                  <div key={dIdx} style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.75rem 1.5rem',
-                    borderBottom: dIdx < group.documents.length - 1 ? '1px solid var(--border)' : 'none',
-                  }}>
-                    <div>
-                      <div style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500 }}>
-                        {doc.name}
+                  <React.Fragment key={dIdx}>
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.75rem 1.5rem',
+                      borderBottom: dIdx < group.documents.length - 1 ? '1px solid var(--border)' : 'none',
+                    }}>
+                      <div>
+                        <div style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500 }}>
+                          {doc.name}
+                        </div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                          {doc.type} · {doc.returnYear} Return
+                        </div>
                       </div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                        {doc.type} · {doc.returnYear} Return
-                      </div>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                        {new Date(doc.uploadedAt).toLocaleDateString()}
+                      </span>
                     </div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                      {new Date(doc.uploadedAt).toLocaleDateString()}
-                    </span>
-                  </div>
+                    <RelatedObjectsPanel objectId={doc.id} />
+                  </React.Fragment>
                 ))}
               </div>
             </div>

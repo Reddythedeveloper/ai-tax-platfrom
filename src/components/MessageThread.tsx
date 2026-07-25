@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Message } from '../data/schema';
 import { getUserName, getUserRoleLabel } from '../data/mockDb';
+import RelatedObjectsPanel from './RelatedObjectsPanel';
 
 interface Props {
   message: Message;
@@ -57,11 +58,6 @@ export default function MessageThread({ message }: Props) {
         </div>
       )}
 
-      {/* Visibility Badge */}
-      <div style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <span style={{ fontSize: '1rem' }}>{icon}</span>
-        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{label}</span>
-      </div>
 
       {/* Message Content */}
       <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
@@ -89,14 +85,23 @@ export default function MessageThread({ message }: Props) {
                 </span>
               )}
             </span>
-            {formattedDate && (
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{formattedDate}</span>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '1rem' }}>{icon}</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{label}</span>
+              </div>
+              {formattedDate && (
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{formattedDate}</span>
+              )}
+            </div>
           </div>
           <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
             {message.content}
           </p>
         </div>
+      </div>
+      <div style={{ marginTop: '0.5rem' }}>
+        <RelatedObjectsPanel objectId={message.id} />
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import ReviewerHomeStub from '../pages/ReviewerHomeStub';
 import ClientsPage from '../pages/ClientsPage';
 import ReturnsPage from '../pages/ReturnsPage';
 import DocumentsPage from '../pages/DocumentsPage';
+import TasksPage from '../pages/TasksPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -61,7 +62,7 @@ export default function AppRoutes() {
       <Route path="/returns/:id/status" element={<ReturnStatus />} />
       <Route path="/documents" element={<DocumentsPage />} />
       <Route path="/documents/:id" element={<PlaceholderPage title="Document Detail" />} />
-      <Route path="/tasks" element={<PlaceholderPage title="Tasks" />} />
+      <Route path="/tasks" element={<TasksPage />} />
       <Route path="/tasks/:id" element={<PlaceholderPage title="Task Detail" />} />
       <Route path="/messages" element={<Messages />} />
       <Route path="/review" element={<PlaceholderPage title="Review Queue" />} />

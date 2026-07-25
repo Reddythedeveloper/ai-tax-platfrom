@@ -1,12 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
-import { getMessagesByReturn, getClients, getReturnsByClient, getReturnsByPreparer, getMessages } from '../data/mockDb';
-import { seedUsers } from '../data/seed';
+import { getMessagesByReturn, getClients, getReturnsByClient, getReturnsByPreparer, getMessages, getUsers } from '../data/mockDb';
 import MessageThread from '../components/MessageThread';
 import OpenRequestsPanel from '../components/OpenRequestsPanel';
+import ContextualBackLink from '../components/ContextualBackLink';
 
 export default function Messages() {
   const { currentUser, activeRole } = useSession();
+  const [searchParams] = useSearchParams();
+  const highlightThreadId = searchParams.get('thread');
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const data = useMemo(() => {
     if (!currentUser) return null;
@@ -44,10 +48,39 @@ export default function Messages() {
     return { messages: allMessages };
   }, [currentUser, activeRole]);
 
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    // Deep linking: scroll to specific thread
+    if (highlightThreadId) {
+      setTimeout(() => {
+        const threadEl = document.getElementById(`thread-${highlightThreadId}`);
+        if (threadEl) threadEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+      return;
+    }
+
+    // Returning to workflow: restore scroll position
+    const savedScroll = sessionStorage.getItem('messagesScrollPos');
+    if (savedScroll) {
+      el.scrollTop = parseInt(savedScroll, 10);
+    }
+
+    // Save scroll position on scroll
+    const handleScroll = () => {
+      sessionStorage.setItem('messagesScrollPos', el.scrollTop.toString());
+    };
+    el.addEventListener('scroll', handleScroll);
+    return () => el.removeEventListener('scroll', handleScroll);
+  }, [highlightThreadId, data]);
+
   if (!currentUser || !data) return <div style={{ padding: '2rem', color: 'var(--text-primary)' }}>Loading...</div>;
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr 350px', gap: '2rem', height: 'calc(100vh - 150px)' }}>
+    <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 110px)' }}>
+      <ContextualBackLink />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: '2rem', flex: 1, minHeight: 0 }}>
       {/* Main Feed */}
       <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -65,18 +98,23 @@ export default function Messages() {
           </button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.5rem' }}>
+        <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', paddingRight: '0.5rem' }}>
           {data.messages.length === 0 ? (
             <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '3rem' }}>No messages found.</div>
           ) : (
-            data.messages.map(msg => <MessageThread key={msg.id} message={msg} />)
+            data.messages.map(msg => (
+              <div key={msg.id} id={`thread-${msg.threadId}`}>
+                <MessageThread message={msg} />
+              </div>
+            ))
           )}
         </div>
       </div>
 
       {/* Sidebar: Open Requests */}
       <div style={{ overflowY: 'auto' }}>
-        <OpenRequestsPanel messages={data.messages} users={seedUsers} activeRole={activeRole || 'taxpayer'} />
+        <OpenRequestsPanel messages={data.messages} users={getUsers()} activeRole={activeRole || 'taxpayer'} />
+      </div>
       </div>
     </div>
   );

@@ -1,13 +1,28 @@
-import React, { useState, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { getReturnsByClient, getFields, getDocumentsByReturn } from '../data/mockDb';
 import DocumentViewerPanel from '../components/DocumentViewerPanel';
 import TransformationBreakdown from '../components/TransformationBreakdown';
+import RelatedObjectsPanel from '../components/RelatedObjectsPanel';
+import ContextualBackLink from '../components/ContextualBackLink';
 import type { ReturnField, Document } from '../data/schema';
 
 export default function ReturnReview() {
   const { id: returnId } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const highlightFieldId = searchParams.get('highlight');
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (highlightFieldId) {
+      setActiveFieldId(highlightFieldId);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`field-${highlightFieldId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightFieldId]);
 
   const data = useMemo(() => {
     if (!returnId) return null;
@@ -19,11 +34,20 @@ export default function ReturnReview() {
   if (!data) return <div style={{ padding: '2rem', color: 'var(--text-primary)' }}>Return not found.</div>;
 
   const { fields, documents } = data;
+  
+  const docIdParam = searchParams.get('doc');
   const activeField = fields.find(f => f.id === activeFieldId);
-  const activeDocument = activeField ? documents.find(d => d.id === activeField.sourceDocumentId) || null : null;
+  
+  const activeDocument = docIdParam 
+    ? documents.find(d => d.id === docIdParam) || null
+    : activeField 
+      ? documents.find(d => d.id === activeField.sourceDocumentId) || null 
+      : null;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '2rem', height: 'calc(100vh - 150px)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 110px)' }}>
+      <ContextualBackLink />
+      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '2rem', flex: 1, minHeight: 0 }}>
       {/* Left Panel: Return Fields */}
       <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border)', backgroundColor: 'var(--surface-elevated)' }}>
@@ -35,6 +59,7 @@ export default function ReturnReview() {
             return (
               <div
                 key={field.id}
+                id={`field-${field.id}`}
                 onClick={() => setActiveFieldId(field.id)}
                 style={{
                   backgroundColor: isActive ? 'var(--surface-elevated)' : 'transparent',
@@ -71,10 +96,16 @@ export default function ReturnReview() {
             );
           })}
         </div>
+        {activeFieldId && (
+          <div style={{ padding: '1rem', borderTop: '1px solid var(--border)', backgroundColor: 'var(--surface-elevated)' }}>
+            <RelatedObjectsPanel objectId={returnId!} />
+          </div>
+        )}
       </div>
 
       {/* Right Panel: Document Viewer */}
       <DocumentViewerPanel document={activeDocument} targetPage={activeField?.sourcePage} />
+      </div>
     </div>
   );
 }

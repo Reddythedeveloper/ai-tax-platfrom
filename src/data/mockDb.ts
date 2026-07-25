@@ -125,3 +125,18 @@ export function getReturnsByPreparer(preparerId: string): Return[] {
   return returns.filter(r => r.assignedPreparerId === preparerId);
 }
 
+export function getTasksByClient(clientId: string): Task[] {
+  const clientReturns = getReturnsByClient(clientId).map(r => r.id);
+  return tasks.filter(t => clientReturns.includes(t.returnId));
+}
+
+export function getDocumentsByClient(clientId: string): Document[] {
+  const clientReturns = getReturnsByClient(clientId).map(r => r.id);
+  return documents.filter(d => clientReturns.includes(d.returnId));
+}
+
+export function getMessagesByClient(clientId: string): Message[] {
+  const clientReturns = getReturnsByClient(clientId).map(r => r.id);
+  return messages.filter(m => clientReturns.includes(m.returnId));
+}
+
