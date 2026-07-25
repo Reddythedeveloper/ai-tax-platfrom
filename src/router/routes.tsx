@@ -2,9 +2,15 @@ import { Routes, Route } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
 import { getClients } from '../data/mockDb';
 import NewClientHome from '../pages/NewClientHome';
-import PreparerHomeStub from '../pages/PreparerHomeStub';
-import ReviewerHomeStub from '../pages/ReviewerHomeStub';
 import ReturningClientHome from '../pages/ReturningClientHome';
+import Dashboard from '../pages/Dashboard';
+import Messages from '../pages/Messages';
+import ReturnReview from '../pages/ReturnReview';
+import ReturnStatus from '../pages/ReturnStatus';
+import ReviewerHomeStub from '../pages/ReviewerHomeStub';
+import ClientsPage from '../pages/ClientsPage';
+import ReturnsPage from '../pages/ReturnsPage';
+import DocumentsPage from '../pages/DocumentsPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -23,12 +29,10 @@ function HomePage() {
   if (activeRole === 'reviewer') {
     return <ReviewerHomeStub />;
   }
-  
-  if (activeRole === 'preparer') {
-    return <PreparerHomeStub />;
-  }
-  
 
+  if (activeRole === 'preparer') {
+    return <Dashboard />;
+  }
 
   // For taxpayer role, check onboarding status
   if (activeRole === 'taxpayer') {
@@ -49,15 +53,20 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/clients" element={<PlaceholderPage title="Clients" />} />
+      <Route path="/clients" element={<ClientsPage />} />
       <Route path="/clients/:id" element={<PlaceholderPage title="Client Detail" />} />
+      <Route path="/returns" element={<ReturnsPage />} />
       <Route path="/returns/:id" element={<PlaceholderPage title="Return Detail" />} />
+      <Route path="/returns/:id/review" element={<ReturnReview />} />
+      <Route path="/returns/:id/status" element={<ReturnStatus />} />
+      <Route path="/documents" element={<DocumentsPage />} />
       <Route path="/documents/:id" element={<PlaceholderPage title="Document Detail" />} />
       <Route path="/tasks" element={<PlaceholderPage title="Tasks" />} />
       <Route path="/tasks/:id" element={<PlaceholderPage title="Task Detail" />} />
-      <Route path="/messages" element={<PlaceholderPage title="Messages" />} />
+      <Route path="/messages" element={<Messages />} />
       <Route path="/review" element={<PlaceholderPage title="Review Queue" />} />
       <Route path="/flagged" element={<PlaceholderPage title="Flagged Items" />} />
+      <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
     </Routes>
   );
 }

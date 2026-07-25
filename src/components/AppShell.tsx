@@ -24,7 +24,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       case 'preparer':
         return [
           { icon: '📊', label: 'Dashboard', path: '/' },
-          { icon: '📑', label: 'My Returns', path: '/returns' },
+          { icon: '📑', label: 'Client Returns', path: '/returns' },
           { icon: '👥', label: 'Clients', path: '/clients' },
           { icon: '✉️', label: 'Messages', path: '/messages' },
         ];

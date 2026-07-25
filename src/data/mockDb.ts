@@ -95,3 +95,33 @@ export function getMessages(): Message[] {
 export function getFields(): ReturnField[] {
   return returnFields;
 }
+
+// Identity resolution helpers — resolve raw IDs to display names
+export function getUserName(userId: string): string {
+  const user = users.find(u => u.id === userId);
+  return user?.name || userId;
+}
+
+export function getUserRoleLabel(userId: string): string {
+  const user = users.find(u => u.id === userId);
+  if (!user) return '';
+  const roleMap: Record<string, string> = {
+    preparer: 'Preparer',
+    reviewer: 'Reviewer',
+    taxpayer: 'Client',
+    admin: 'Admin',
+  };
+  return roleMap[user.activeRole] || user.activeRole;
+}
+
+export function getClientNameByClientId(clientId: string): string {
+  const client = clients.find(c => c.id === clientId);
+  if (!client) return clientId;
+  const user = users.find(u => u.id === client.userId);
+  return user?.name || client.userId;
+}
+
+export function getReturnsByPreparer(preparerId: string): Return[] {
+  return returns.filter(r => r.assignedPreparerId === preparerId);
+}
+
