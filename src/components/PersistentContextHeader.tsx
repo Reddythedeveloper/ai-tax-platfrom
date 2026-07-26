@@ -18,12 +18,12 @@ export default function PersistentContextHeader({
 
   const getStatusColor = (st?: string) => {
     switch (st) {
-      case 'filed': return { bg: 'rgba(34,197,94,0.2)', text: '#22c55e', label: 'Filed' };
-      case 'in_preparation': return { bg: 'rgba(99,102,241,0.2)', text: '#818cf8', label: 'In Preparation' };
-      case 'pending_review': return { bg: 'rgba(168,85,247,0.2)', text: '#a855f7', label: 'Pending Review' };
-      case 'pending_client_action': return { bg: 'rgba(245,158,11,0.2)', text: '#f59e0b', label: 'Action Needed' };
-      case 'blocked': return { bg: 'rgba(239,68,68,0.2)', text: '#ef4444', label: 'Blocked' };
-      default: return { bg: 'rgba(107,114,128,0.2)', text: '#9ca3af', label: st || 'Active' };
+      case 'filed': return { bg: '#dcfce7', text: '#15803d', border: '#16a34a', label: 'Filed' };
+      case 'in_preparation': return { bg: '#e0e7ff', text: '#3730a3', border: '#6366f1', label: 'In Preparation' };
+      case 'pending_review': return { bg: '#f3e8ff', text: '#6b21a8', border: '#9333ea', label: 'Pending Review' };
+      case 'pending_client_action': return { bg: '#fef3c7', text: '#92400e', border: '#d97706', label: 'Action Needed' };
+      case 'blocked': return { bg: '#fee2e2', text: '#b91c1c', border: '#dc2626', label: 'Blocked' };
+      default: return { bg: '#f1f5f9', text: '#334155', border: '#cbd5e1', label: st || 'Active' };
     }
   };
 
@@ -33,28 +33,28 @@ export default function PersistentContextHeader({
     <div style={{
       position: 'sticky',
       top: 0,
-      zIndex: 40,
+      zIndex: 10,
       backgroundColor: 'var(--surface-elevated)',
       borderBottom: '1px solid var(--border)',
       padding: '0.6rem 1.25rem',
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
-      boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+      boxShadow: 'var(--shadow-sm)',
       marginBottom: '1rem',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+        <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
           {title || clientName || 'Tax Return'}
         </span>
         {taxYear && (
           <span style={{
             backgroundColor: 'var(--surface)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-primary)',
             padding: '2px 8px',
             borderRadius: '4px',
             fontSize: '0.75rem',
-            fontWeight: 600,
+            fontWeight: 700,
             border: '1px solid var(--border)',
           }}>
             {taxYear} Return
@@ -66,10 +66,11 @@ export default function PersistentContextHeader({
         <span style={{
           backgroundColor: statusBadge.bg,
           color: statusBadge.text,
-          padding: '2px 8px',
-          borderRadius: '4px',
+          border: `1px solid ${statusBadge.border}`,
+          padding: '3px 10px',
+          borderRadius: '12px',
           fontSize: '0.75rem',
-          fontWeight: 600,
+          fontWeight: 800,
           textTransform: 'uppercase',
           letterSpacing: '0.03em',
         }}>

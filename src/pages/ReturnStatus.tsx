@@ -7,6 +7,7 @@ import BlockedBanner from '../components/BlockedBanner';
 import RelatedObjectsPanel from '../components/RelatedObjectsPanel';
 import ContextualBackLink from '../components/ContextualBackLink';
 import { getStatusLabel } from '../data/statusLabels';
+import { isClientRole } from '../data/schema';
 
 export default function ReturnStatus() {
   const { id: returnId } = useParams<{ id: string }>();
@@ -38,7 +39,7 @@ export default function ReturnStatus() {
   const isBlocked = currentReturn.status === 'blocked';
   
   // Find blocker info (simplistic mock: find first overdue/actionable task)
-  const blockingTask = tasks.find(t => t.status !== 'done' && t.ownerRole === 'taxpayer') || tasks[0];
+  const blockingTask = tasks.find(t => t.status !== 'done' && isClientRole(t.ownerRole)) || tasks[0];
   const blockerOwner = blockingTask ? getUserName(blockingTask.ownerUserId) : 'Unknown';
 
   const completedTasks = tasks.filter(t => t.status === 'done');
@@ -52,7 +53,7 @@ export default function ReturnStatus() {
           {currentReturn.taxYear} Tax Return
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', margin: 0 }}>
-          Status: <strong style={{ color: 'var(--text-primary)' }}>{getStatusLabel(currentReturn.status, activeRole || 'taxpayer')}</strong>
+          Status: <strong style={{ color: 'var(--text-primary)' }}>{getStatusLabel(currentReturn.status, activeRole || 'preparer')}</strong>
         </p>
       </header>
 
@@ -66,7 +67,7 @@ export default function ReturnStatus() {
       )}
 
       <div style={{ marginBottom: '3rem' }}>
-        <StatusStepper currentStatus={currentReturn.status} activeRole={activeRole || 'taxpayer'} />
+        <StatusStepper currentStatus={currentReturn.status} activeRole={activeRole || 'preparer'} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem' }}>

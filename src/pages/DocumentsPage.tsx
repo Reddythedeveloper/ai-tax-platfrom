@@ -1,61 +1,75 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
-import { getReturnsByPreparer, getReturnsByClient, getClients, getDocumentsByClient, getClientNameByClientId } from '../data/mockDb';
-import RelatedObjectsPanel from '../components/RelatedObjectsPanel';
+import { isClientRole } from '../data/schema';
+import { getReturnsByPreparer, getReturnsByClient, getClients, getDocumentsByClient, getClientNameByClientId, getReturns } from '../data/mockDb';
 import ContextualBackLink from '../components/ContextualBackLink';
 import InteractionStateToken from '../components/InteractionStateToken';
-import PersistentContextHeader from '../components/PersistentContextHeader';
-import { useLocalSearch } from '../hooks/useLocalSearch';
+import { UploadDocumentModal } from '../components/UploadDocumentModal';
 import type { DataState } from '../data/schema';
 
 // Helper to determine document interaction state
 function getDocDataState(docType: string): DataState {
   if (docType === 'Placeholder' || docType.includes('Missing')) return 'requires_approval';
   if (docType === 'W-2' || docType === '1099-INT' || docType === '1099-DIV') return 'ai_generated';
-  return 'locked';
+  return 'verified';
 }
 
 export default function DocumentsPage() {
   const { currentUser, activeRole } = useSession();
   const { id: paramId } = useParams();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const highlightDocId = searchParams.get('doc') || searchParams.get('highlight') || paramId;
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [stateFilter, setStateFilter] = useState('all');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   const allDocsWithClient = useMemo(() => {
     if (!currentUser) return [];
 
     let returns: ReturnType<typeof getReturnsByPreparer> = [];
 
-    if (activeRole === 'taxpayer' || activeRole === 'business_owner') {
+    if (isClientRole(activeRole || '')) {
       const clients = getClients();
       const client = clients.find(c => c.userId === currentUser.id);
       if (client) returns = getReturnsByClient(client.id);
+    } else if (activeRole === 'reviewer') {
+      returns = getReturns();
     } else {
       returns = getReturnsByPreparer(currentUser.id);
     }
 
-    const docList: { id: string; name: string; type: string; uploadedAt: string; returnYear: number; clientId: string; clientName: string }[] = [];
-    const clientMap = new Map<string, string>();
+    const docList: { 
+      id: string; 
+      name: string; 
+      type: string; 
+      uploadedAt: string; 
+      returnYear: number; 
+      returnId: string;
+      clientId: string; 
+      clientName: string;
+      dataState: DataState;
+    }[] = [];
 
     for (const ret of returns) {
-      if (!clientMap.has(ret.clientId)) {
-        clientMap.set(ret.clientId, getClientNameByClientId(ret.clientId));
-      }
-      const cName = clientMap.get(ret.clientId)!;
+      const cName = getClientNameByClientId(ret.clientId);
       const docs = getDocumentsByClient(ret.clientId);
 
       for (const doc of docs) {
-        const docReturn = returns.find(r => r.id === doc.returnId);
-        if (docReturn && !docList.some(d => d.id === doc.id)) {
+        if (!docList.some(d => d.id === doc.id)) {
           docList.push({
             id: doc.id,
             name: doc.name,
             type: doc.type,
             uploadedAt: doc.uploadedAt,
-            returnYear: docReturn.taxYear,
+            returnYear: ret.taxYear,
+            returnId: ret.id,
             clientId: ret.clientId,
             clientName: cName,
+            dataState: getDocDataState(doc.type)
           });
         }
       }
@@ -64,178 +78,276 @@ export default function DocumentsPage() {
     return docList;
   }, [currentUser, activeRole]);
 
-  // Stage 1 Local Search (Ch09b)
-  const { query, setQuery, filteredItems: searchedDocs } = useLocalSearch(
-    allDocsWithClient,
-    ['name', 'type', 'clientName', 'returnYear']
-  );
+  // Filtered Documents
+  const filteredDocs = useMemo(() => {
+    return allDocsWithClient.filter(doc => {
+      const query = searchQuery.toLowerCase().trim();
+      if (query && !doc.name.toLowerCase().includes(query) && !doc.clientName.toLowerCase().includes(query) && !doc.type.toLowerCase().includes(query)) {
+        return false;
+      }
+      if (typeFilter !== 'all' && doc.type !== typeFilter) {
+        return false;
+      }
+      if (stateFilter !== 'all' && doc.dataState !== stateFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [allDocsWithClient, searchQuery, typeFilter, stateFilter]);
 
   useEffect(() => {
     if (highlightDocId && allDocsWithClient.length > 0) {
       const timer = setTimeout(() => {
-        const el = document.getElementById(`doc-${highlightDocId}`);
+        const el = document.getElementById(`doc-row-${highlightDocId}`);
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          el.style.border = '2px solid var(--accent)';
-          el.style.backgroundColor = 'rgba(168, 85, 247, 0.08)';
+          el.style.backgroundColor = 'var(--accent-subtle)';
         }
       }, 150);
       return () => clearTimeout(timer);
     }
   }, [highlightDocId, allDocsWithClient]);
 
-  // Group filtered docs by client
-  const groupedDocs = useMemo(() => {
-    const map = new Map<string, { clientId: string; clientName: string; documents: typeof searchedDocs }>();
-    for (const doc of searchedDocs) {
-      if (!map.has(doc.clientId)) {
-        map.set(doc.clientId, { clientId: doc.clientId, clientName: doc.clientName, documents: [] });
-      }
-      map.get(doc.clientId)!.documents.push(doc);
-    }
-    return Array.from(map.values());
-  }, [searchedDocs]);
-
-  // Progressive Disclosure: Collapsible Client Groups (Ch09a)
-  const [collapsedClients, setCollapsedClients] = useState<Record<string, boolean>>({});
-
-  const toggleClientGroup = (clientId: string) => {
-    setCollapsedClients(prev => ({ ...prev, [clientId]: !prev[clientId] }));
-  };
-
   if (!currentUser) return null;
 
-  const totalDocs = groupedDocs.reduce((sum, g) => sum + g.documents.length, 0);
+  const totalDocs = allDocsWithClient.length;
+  const verifiedDocsCount = allDocsWithClient.filter(d => d.dataState === 'verified').length;
+  const aiGeneratedCount = allDocsWithClient.filter(d => d.dataState === 'ai_generated').length;
+  const requiresApprovalCount = allDocsWithClient.filter(d => d.dataState === 'requires_approval').length;
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '3rem' }}>
-      <PersistentContextHeader title="Document Repository" status="Active" />
+    <div style={{ maxWidth: '1280px', margin: '0 auto', paddingBottom: '3rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
-      <div style={{ padding: '0 0.5rem' }}>
+      {/* Contextual Back Navigation */}
+      <div style={{ marginBottom: '0.75rem' }}>
         <ContextualBackLink />
-        
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.5rem' }}>
-          <div>
-            <h1 style={{ color: 'var(--text-primary)', fontSize: '2rem', margin: '0 0 0.5rem 0', fontWeight: 700 }}>
-              Documents
-            </h1>
-            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
-              {totalDocs} documents across {groupedDocs.length} client{groupedDocs.length !== 1 ? 's' : ''}.
-            </p>
-          </div>
+      </div>
 
-          {/* Stage 1 Search Bar (Ch09b) */}
-          <div style={{ width: '300px' }}>
-            <input
-              type="text"
-              placeholder="🔍 Search documents or client..."
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              style={{
-                width: '100%',
-                backgroundColor: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: '6px',
-                padding: '8px 12px',
-                color: 'var(--text-primary)',
-                fontSize: '0.9rem',
-              }}
-            />
-          </div>
+      {/* Header & Quick Action */}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1 style={{ color: 'var(--text-primary)', fontSize: '1.8rem', margin: '0 0 0.4rem 0', fontWeight: 800, letterSpacing: '-0.5px' }}>
+            Document Repository
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.9rem' }}>
+            Centralized document hub connecting source PDFs to extracted tax fields.
+          </p>
         </div>
 
-        {groupedDocs.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>No documents found matching query.</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {groupedDocs.map((group) => {
-              const isCollapsed = collapsedClients[group.clientId] || false;
+        <button
+          onClick={() => setIsUploadModalOpen(true)}
+          className="focus-ring transition-all"
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: '#ffffff',
+            border: 'none',
+            padding: '10px 18px',
+            borderRadius: '6px',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+          onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--accent-hover)'}
+          onMouseOut={e => e.currentTarget.style.backgroundColor = 'var(--accent)'}
+        >
+          <span>+ Upload Document</span>
+        </button>
+      </header>
 
-              return (
-                <div key={group.clientId} style={{
-                  backgroundColor: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                }}>
-                  {/* Collapsible Group Header (Ch09a) */}
-                  <div
-                    onClick={() => toggleClientGroup(group.clientId)}
-                    style={{
-                      padding: '1rem 1.5rem',
-                      backgroundColor: 'var(--surface-elevated)',
-                      borderBottom: isCollapsed ? 'none' : '1px solid var(--border)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{isCollapsed ? '▶' : '▼'}</span>
-                      <h3 style={{ color: 'var(--text-primary)', margin: 0, fontWeight: 600, fontSize: '1.1rem' }}>
-                        {group.clientName}
-                      </h3>
-                      <span style={{ backgroundColor: 'var(--surface)', color: 'var(--text-secondary)', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
-                        {group.documents.length}
-                      </span>
-                    </div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                      {isCollapsed ? 'Click to expand' : 'Click to collapse'}
-                    </span>
-                  </div>
+      {/* KPI Summary Cards Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+        gap: '1rem',
+        marginBottom: '1.5rem'
+      }}>
+        <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Total Repository Files</div>
+          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>{totalDocs}</div>
+        </div>
 
-                  {/* Document Rows */}
-                  {!isCollapsed && (
-                    <div style={{ padding: '0.5rem 0' }}>
-                      {group.documents.map((doc, dIdx) => {
-                        const dataState = getDocDataState(doc.type);
+        <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: 600, textTransform: 'uppercase' }}>AI Extracted Source Docs</div>
+          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent)', marginTop: '2px' }}>{aiGeneratedCount}</div>
+        </div>
 
-                        return (
-                          <React.Fragment key={doc.id}>
-                            <div
-                              id={`doc-${doc.id}`}
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '0.75rem 1.5rem',
-                                borderBottom: dIdx < group.documents.length - 1 ? '1px solid var(--border)' : 'none',
-                              }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <div>
-                                  <div style={{ color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500 }}>
-                                    {doc.name}
-                                  </div>
-                                  <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                                    {doc.type} · {doc.returnYear} Return
-                                  </div>
-                                </div>
-                              </div>
+        <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--success)', fontWeight: 600, textTransform: 'uppercase' }}>Verified Documents</div>
+          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--success)', marginTop: '2px' }}>{verifiedDocsCount}</div>
+        </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                                {/* Challenge 08 Interaction State Token */}
-                                <InteractionStateToken state={dataState} />
-
-                                <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', minWidth: '80px', textAlign: 'right' }}>
-                                  {new Date(doc.uploadedAt).toLocaleDateString()}
-                                </span>
-                              </div>
-                            </div>
-                            <RelatedObjectsPanel objectId={doc.id} />
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px', padding: '14px 18px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--warning)', fontWeight: 600, textTransform: 'uppercase' }}>Action Required</div>
+          <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--warning)', marginTop: '2px' }}>{requiresApprovalCount}</div>
+        </div>
       </div>
+
+      {/* Filter Toolbar */}
+      <div style={{
+        backgroundColor: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: '8px 8px 0 0',
+        padding: '12px 16px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '0.75rem',
+        borderBottom: 'none'
+      }}>
+        {/* Search Bar */}
+        <div style={{ flex: 1, minWidth: '240px', maxWidth: '400px' }}>
+          <input
+            type="text"
+            placeholder="🔍 Search documents, type, or client name..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '7px 12px',
+              borderRadius: '6px',
+              border: '1px solid var(--border)',
+              backgroundColor: 'var(--bg)',
+              color: 'var(--text-primary)',
+              fontSize: '0.85rem'
+            }}
+          />
+        </div>
+
+        {/* Filters */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <select
+            value={typeFilter}
+            onChange={e => setTypeFilter(e.target.value)}
+            style={{
+              padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border)',
+              backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.82rem'
+            }}
+          >
+            <option value="all">Document Type: All</option>
+            <option value="W-2">W-2 Form</option>
+            <option value="1099-INT">1099-INT Form</option>
+            <option value="1099-DIV">1099-DIV Form</option>
+            <option value="1099-B">1099-B Broker Statement</option>
+            <option value="Form 8949">Form 8949 Capital Gains</option>
+          </select>
+
+          <select
+            value={stateFilter}
+            onChange={e => setStateFilter(e.target.value)}
+            style={{
+              padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border)',
+              backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.82rem'
+            }}
+          >
+            <option value="all">AI State: All</option>
+            <option value="ai_generated">AI Generated</option>
+            <option value="verified">Verified</option>
+            <option value="requires_approval">Requires Approval</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Clean High-Density Table */}
+      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '0 0 8px 8px', overflow: 'hidden' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+          <thead>
+            <tr style={{ backgroundColor: 'var(--surface-elevated)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <th style={{ padding: '10px 16px' }}>Document Name & Type</th>
+              <th style={{ padding: '10px 16px' }}>Client</th>
+              <th style={{ padding: '10px 16px' }}>AI State</th>
+              <th style={{ padding: '10px 16px' }}>Uploaded</th>
+              <th style={{ padding: '10px 16px' }}>Linked Return</th>
+              <th style={{ padding: '10px 16px', textAlign: 'right' }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredDocs.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No documents found matching criteria.
+                </td>
+              </tr>
+            ) : (
+              filteredDocs.map(doc => (
+                <tr
+                  key={doc.id}
+                  id={`doc-row-${doc.id}`}
+                  style={{ borderBottom: '1px solid var(--border)', transition: 'background-color 0.1s ease', height: '44px' }}
+                  onMouseOver={e => e.currentTarget.style.backgroundColor = 'var(--surface-elevated)'}
+                  onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <td style={{ padding: '10px 16px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '1.1rem' }}>📄</span>
+                      <div>
+                        <div>{doc.name}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>{doc.type}</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td style={{ padding: '10px 16px', color: 'var(--text-secondary)' }}>
+                    <span style={{ backgroundColor: 'var(--surface-elevated)', padding: '3px 8px', borderRadius: '12px', fontSize: '0.78rem', fontWeight: 500 }}>
+                      {doc.clientName}
+                    </span>
+                  </td>
+
+                  <td style={{ padding: '10px 16px' }}>
+                    <InteractionStateToken state={doc.dataState} />
+                  </td>
+
+                  <td style={{ padding: '10px 16px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                    {new Date(doc.uploadedAt).toLocaleDateString()}
+                  </td>
+
+                  <td style={{ padding: '10px 16px' }}>
+                    <span 
+                      onClick={() => navigate(`/returns/${doc.returnId}/review`)}
+                      style={{ color: 'var(--accent)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+                    >
+                      {doc.returnYear} Tax Return →
+                    </span>
+                  </td>
+
+                  <td style={{ padding: '10px 16px', textAlign: 'right' }}>
+                    <button
+                      onClick={() => navigate(`/returns/${doc.returnId}/review?doc=${doc.id}`)}
+                      style={{
+                        backgroundColor: 'var(--surface-elevated)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--accent)',
+                        padding: '4px 10px',
+                        borderRadius: '4px',
+                        fontWeight: 600,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer'
+                      }}
+                      onMouseOver={e => e.currentTarget.style.borderColor = 'var(--accent)'}
+                      onMouseOut={e => e.currentTarget.style.borderColor = 'var(--border)'}
+                    >
+                      View / Trace →
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Upload Document Modal */}
+      <UploadDocumentModal
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
+        onDocumentUploaded={() => {
+          setIsUploadModalOpen(false);
+        }}
+      />
     </div>
   );
 }
-

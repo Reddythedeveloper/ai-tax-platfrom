@@ -10,24 +10,22 @@ interface AccountSwitcherModalProps {
 
 const roleLabels: Record<string, string> = {
   'preparer': 'Tax Preparer',
-  'taxpayer': 'Personal Taxpayer',
   'reviewer': 'Reviewer',
-  'admin': 'Administrator',
-  'seasonal_staff': 'Seasonal Staff',
-  'business_owner': 'Business Owner'
+  'business_owner': 'Business Owner',
+  'salaried_employee': 'Salaried Employee',
+  'trader': 'Trader'
 };
 
 const roleIcons: Record<string, string> = {
   'preparer': '📋',
-  'taxpayer': '👤',
   'reviewer': '🔍',
-  'admin': '⚙️',
-  'seasonal_staff': '🧑‍💻',
-  'business_owner': '💼'
+  'business_owner': '💼',
+  'salaried_employee': '👔',
+  'trader': '📈'
 };
 
 export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, activeRole, switchRole, switchUser, availableUsers } = useSession();
+  const { currentUser, activeRole, switchRole, switchUser, logout, availableUsers } = useSession();
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
 
@@ -47,7 +45,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
 
   if (!isOpen && !show) return null;
 
-  const allowedRoles = ['preparer', 'taxpayer', 'reviewer'];
+  const allowedRoles = ['preparer', 'reviewer', 'business_owner', 'salaried_employee', 'trader'];
   
   const otherUsers = availableUsers
     .filter((u: any) => u.id !== currentUser?.id)
@@ -59,6 +57,12 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  };
+
+  const handleSignOut = () => {
+    logout();
+    onClose();
+    navigate('/login');
   };
 
   return (
@@ -79,7 +83,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
     >
       <div 
         style={{
-          width: '400px',
+          width: '420px',
           maxWidth: '90%',
           backgroundColor: 'var(--surface-elevated)',
           borderRadius: '12px',
@@ -111,33 +115,46 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({ isOp
           </button>
         </div>
 
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '40px', height: '40px', borderRadius: '50%',
-              backgroundColor: 'var(--border)', display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              fontWeight: 600, color: 'var(--text-secondary)'
-            }}>
-              {currentUser && getInitials(currentUser.name)}
-            </div>
-            <div>
-              <div style={{ fontWeight: 600 }}>{currentUser?.name}</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>Signed in</div>
-            </div>
-            <div style={{ 
-              marginLeft: 'auto', 
-              fontSize: '11px', 
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              padding: '2px 8px',
-              borderRadius: '12px',
-              color: 'var(--text-secondary)'
-            }}>
-              Current
+        {currentUser && (
+          <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{
+                width: '40px', height: '40px', borderRadius: '50%',
+                backgroundColor: 'var(--border)', display: 'flex',
+                alignItems: 'center', justifyContent: 'center',
+                fontWeight: 600, color: 'var(--text-secondary)'
+              }}>
+                {getInitials(currentUser.name)}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600 }}>{currentUser.name}</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>Signed in</div>
+              </div>
+              <button
+                onClick={handleSignOut}
+                title="Sign Out of Platform"
+                className="focus-ring transition-all"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  color: 'var(--danger)',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+                onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.2)'}
+                onMouseOut={e => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'}
+              >
+                <span>🚪</span> Sign Out
+              </button>
             </div>
           </div>
-        </div>
+        )}
 
         <div style={{ padding: '16px 8px' }}>
           <div style={{ padding: '0 16px 8px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>

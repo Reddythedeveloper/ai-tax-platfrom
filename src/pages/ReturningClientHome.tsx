@@ -1,182 +1,213 @@
-import { useMemo } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
-import { getClients, getReturnsByClient, getTasksByClient, getDocumentsByClient, getMessagesByClient } from '../data/mockDb';
+import { isClientRole } from '../data/schema';
+import type { ClientRole } from '../data/schema';
 
-function ReturnStatusBadge({ status }: { status: string }) {
-  const statusMap: Record<string, { bg: string; text: string; label: string }> = {
-    not_started: { bg: 'rgba(107,114,128,0.2)', text: '#9ca3af', label: 'Not Started' },
-    gathering_docs: { bg: 'rgba(245,158,11,0.2)', text: '#f59e0b', label: 'Gathering Documents' },
-    in_preparation: { bg: 'rgba(99,102,241,0.2)', text: '#818cf8', label: 'In Preparation' },
-    pending_review: { bg: 'rgba(168,85,247,0.2)', text: '#a855f7', label: 'Pending Review' },
-    pending_client_action: { bg: 'rgba(245,158,11,0.2)', text: '#f59e0b', label: 'Action Needed' },
-    filed: { bg: 'rgba(34,197,94,0.2)', text: '#22c55e', label: 'Filed' },
-    blocked: { bg: 'rgba(239,68,68,0.2)', text: '#ef4444', label: 'Blocked' },
-  };
-
-  const s = statusMap[status] || { bg: '#374151', text: '#9ca3af', label: status };
-
-  return (
-    <span style={{
-      backgroundColor: s.bg,
-      color: s.text,
-      padding: '6px 12px',
-      borderRadius: '4px',
-      fontSize: '0.9rem',
-      fontWeight: 600,
-    }}>
-      {s.label}
-    </span>
-  );
+interface ClientPersonaConfig {
+  roleName: string;
+  badgeIcon: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  estimatedTime: string;
+  docs: { title: string; desc: string; icon: string }[];
 }
 
-export default function ReturningClientHome() {
-  const { currentUser } = useSession();
-
-  const data = useMemo(() => {
-    if (!currentUser) return null;
-    const clients = getClients();
-    const client = clients.find(c => c.userId === currentUser.id);
-    if (!client) return null;
-
-    const returns = getReturnsByClient(client.id);
-    const currentReturn = returns[0];
-    if (!currentReturn) return null;
-
-    const tasks = getTasksByClient(client.id);
-    const documents = getDocumentsByClient(client.id);
-    const messages = getMessagesByClient(client.id);
-
-    return { client, currentReturn, tasks, documents, messages };
-  }, [currentUser]);
-
-  if (!currentUser || !data) {
-    return <div style={{ color: 'var(--text-primary)', padding: '2rem' }}>Loading...</div>;
+const PERSONA_CONFIGS: Record<ClientRole, ClientPersonaConfig> = {
+  salaried_employee: {
+    roleName: 'Salaried Employee',
+    badgeIcon: '👔',
+    heroTitle: "Let's start your Salaried Tax Return.",
+    heroSubtitle: "Answer a few simple questions about your employment, W-2 wages, and bank interest deductions.",
+    estimatedTime: 'About 4 minutes',
+    docs: [
+      { title: 'W-2 / Form 16', desc: 'Annual wage & tax withholding statement from employer', icon: '📄' },
+      { title: 'Bank Interest Certificates', desc: '1099-INT or interest certificate from bank accounts', icon: '🏦' },
+      { title: 'Investment & Retirement Proofs', desc: '1099-DIV, 401(k), or retirement contribution statements', icon: '📊' }
+    ]
+  },
+  business_owner: {
+    roleName: 'Business Owner',
+    badgeIcon: '💼',
+    heroTitle: "Let's start your Business Tax Return.",
+    heroSubtitle: "Answer a few simple questions about your company revenue, P&L expenses, and GST filings.",
+    estimatedTime: 'About 6 minutes',
+    docs: [
+      { title: 'Profit & Loss Statement (P&L)', desc: 'Annual P&L financial statement or 1099-NEC revenue logs', icon: '📉' },
+      { title: 'Balance Sheet', desc: 'Year-end assets, liabilities, and equity balance report', icon: '⚖️' },
+      { title: 'GST & Quarterly Filings', desc: 'Quarterly GST filings, state tax returns, or expense receipts', icon: '🧾' }
+    ]
+  },
+  trader: {
+    roleName: 'Trader & Investor',
+    badgeIcon: '📈',
+    heroTitle: "Let's start your Trader & Investor Return.",
+    heroSubtitle: "Answer a few simple questions about your broker capital gains, crypto transactions, and 1099-B P&L.",
+    estimatedTime: 'About 5 minutes',
+    docs: [
+      { title: 'Broker 1099-B P&L', desc: 'Realized gain/loss report from stock & options accounts', icon: '📈' },
+      { title: 'Form 8949 Capital Gains', desc: 'Detailed schedule of short-term and long-term capital sales', icon: '🏛️' },
+      { title: 'Exchange & Crypto Logs', desc: 'Year-end 1099-B statements or crypto exchange transaction logs', icon: '🪙' }
+    ]
   }
+};
 
-  const { currentReturn, tasks, documents, messages } = data;
-  const actionMessages = messages.filter(m => m.requiresAction && m.ownerOfNextAction === currentUser.id);
+export default function ReturningClientHome() {
+  const { currentUser, activeRole } = useSession();
+  const navigate = useNavigate();
+
+  const clientRoleKey: ClientRole = isClientRole(activeRole || '') ? (activeRole as ClientRole) : 'salaried_employee';
+  const persona = PERSONA_CONFIGS[clientRoleKey] || PERSONA_CONFIGS.salaried_employee;
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', fontFamily: 'Inter, sans-serif' }}>
-      <header style={{ marginBottom: '2rem' }}>
-        <h1 style={{ color: 'var(--text-primary)', fontSize: '2rem', marginBottom: '0.5rem', fontWeight: 700 }}>
-          Welcome back, {currentUser.name}
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', margin: 0 }}>
-          Here is the status of your {currentReturn.taxYear} tax return.
-        </p>
-      </header>
-
-      {/* Permissions Statement */}
-      <div style={{ backgroundColor: 'var(--surface-elevated)', border: '1px solid var(--border)', borderRadius: '8px', padding: '1.5rem', marginBottom: '2rem' }}>
-        <h3 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '0.5rem', fontWeight: 600 }}>Your access</h3>
-        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.9rem' }}>
-          You can view your return and upload documents; edits require preparer approval.
-        </p>
+    <div style={{
+      maxWidth: '740px',
+      margin: '2rem auto 4rem auto',
+      fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      textAlign: 'center'
+    }}>
+      
+      {/* Dynamic Client Persona Badge */}
+      <div style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        backgroundColor: 'var(--surface-elevated)',
+        border: '1px solid var(--border)',
+        padding: '5px 14px',
+        borderRadius: '20px',
+        fontSize: '0.8rem',
+        fontWeight: 700,
+        color: 'var(--accent)',
+        marginBottom: '1rem'
+      }}>
+        <span>{persona.badgeIcon}</span>
+        <span>{persona.roleName} Persona</span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '2rem', alignItems: 'start' }}>
-        <div>
-          <div style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: '10px',
-            padding: '2rem',
-            marginBottom: '2rem'
-          }}>
-            <h2 style={{ color: 'var(--text-secondary)', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
-              Current Return Status
-            </h2>
-            <div style={{ marginBottom: '1.5rem' }}>
-              <ReturnStatusBadge status={currentReturn.status} />
-            </div>
-            <p style={{ color: 'var(--text-muted)' }}>
-              Your preparer is currently working on your return. You will be notified if any further action is required.
-            </p>
-          </div>
+      {/* Persona-Specific Hero Title */}
+      <h1 style={{
+        fontSize: '2.2rem',
+        fontWeight: 800,
+        color: 'var(--text-primary)',
+        margin: '0 0 0.75rem 0',
+        letterSpacing: '-0.5px'
+      }}>
+        {persona.heroTitle}
+      </h1>
 
-          <div>
-            <h3 style={{ color: 'var(--text-primary)', fontSize: '1.2rem', marginBottom: '1rem', fontWeight: 600 }}>
-              Recent Activity
-            </h3>
-            <div style={{
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: '10px',
-              padding: '1.5rem'
-            }}>
-              {documents.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {documents.slice(0, 3).map(doc => (
-                    <div key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <span style={{ color: 'var(--text-secondary)' }}>📄</span>
-                      <div>
-                        <div style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>Uploaded {doc.name}</div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{new Date(doc.uploadedAt).toLocaleDateString()}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ color: 'var(--text-muted)' }}>No recent activity.</p>
-              )}
-            </div>
-          </div>
+      {/* Subtitle */}
+      <p style={{
+        fontSize: '1.05rem',
+        color: 'var(--text-secondary)',
+        margin: '0 0 1.75rem 0',
+        maxWidth: '540px',
+        lineHeight: 1.5
+      }}>
+        {persona.heroSubtitle}
+      </p>
+
+      {/* Metadata Badges (Expected time & Progress saved) */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '1.5rem',
+        marginBottom: '2rem',
+        color: 'var(--text-muted)',
+        fontSize: '0.9rem',
+        fontWeight: 500
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/>
+          </svg>
+          <span>{persona.estimatedTime}</span>
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {/* Documents Link */}
-          <div style={{
-            backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '1.25rem', cursor: 'pointer',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-                <span>📄</span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Documents</span>
-              </div>
-              <span style={{ backgroundColor: 'var(--surface-elevated)', color: 'var(--text-primary)', padding: '2px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                {documents.length}
-              </span>
-            </div>
-          </div>
-
-          {/* Messages Link */}
-          <div style={{
-            backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '1.25rem', cursor: 'pointer',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-                <span>✉️</span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Messages</span>
-              </div>
-              {actionMessages.length > 0 ? (
-                <span style={{ backgroundColor: 'rgba(245,158,11,0.2)', color: 'var(--warning)', padding: '2px 10px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
-                  {actionMessages.length} action needed
-                </span>
-              ) : (
-                <span style={{ backgroundColor: 'var(--surface-elevated)', color: 'var(--text-primary)', padding: '2px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                  {messages.length}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Tasks Link */}
-          <div style={{
-            backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '1.25rem', cursor: 'pointer',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-                <span>✅</span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Tasks</span>
-              </div>
-              <span style={{ backgroundColor: 'var(--surface-elevated)', color: 'var(--text-primary)', padding: '2px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                {tasks.filter(t => t.status !== 'done').length} remaining
-              </span>
-            </div>
-          </div>
-        </aside>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Progress is saved automatically</span>
+        </div>
       </div>
+
+      {/* Start My Return Button */}
+      <button
+        onClick={() => navigate('/onboarding/questionnaire')}
+        className="focus-ring transition-all"
+        style={{
+          backgroundColor: '#0284c7',
+          color: '#ffffff',
+          border: 'none',
+          padding: '14px 36px',
+          borderRadius: '8px',
+          fontSize: '1.05rem',
+          fontWeight: 700,
+          cursor: 'pointer',
+          boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)',
+          marginBottom: '3rem'
+        }}
+        onMouseOver={e => e.currentTarget.style.backgroundColor = '#0369a1'}
+        onMouseOut={e => e.currentTarget.style.backgroundColor = '#0284c7'}
+      >
+        Start my return →
+      </button>
+
+      {/* Preview List of Documents Needed in Phase 2 */}
+      <div style={{
+        width: '100%',
+        backgroundColor: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: '12px',
+        padding: '1.5rem',
+        textAlign: 'left',
+        boxShadow: 'var(--shadow-sm)'
+      }}>
+        <div style={{
+          fontSize: '0.78rem',
+          fontWeight: 700,
+          color: 'var(--text-muted)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          marginBottom: '1rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <span>📋 EXPECTED DOCUMENTS FOR {persona.roleName.toUpperCase()}</span>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent)' }}>3 Items Expected</span>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {persona.docs.map((doc, idx) => (
+            <div key={idx} style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '12px',
+              padding: '12px 16px',
+              backgroundColor: 'var(--surface-elevated)',
+              borderRadius: '8px',
+              border: '1px solid var(--border)'
+            }}>
+              <span style={{ fontSize: '1.2rem', marginTop: '2px' }}>{doc.icon}</span>
+              <div>
+                <div style={{ fontSize: '0.94rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {doc.title}
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  {doc.desc}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
     </div>
   );
 }

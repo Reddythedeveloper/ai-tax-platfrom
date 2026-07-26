@@ -1,61 +1,73 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useSession } from '../contexts/SessionContext';
-import { getClients, getDocumentsByClient, getTasksByClient, getReturnsByClient, addMessage, addDocument, getClientNameByClientId } from '../data/mockDb';
+import { getClients, getDocumentsByClient, getTasksByClient, getReturnsByClient, addMessage, addDocument, getClientNameByClientId, getUsers } from '../data/mockDb';
 import type { Message, Document, Task, Client, MessageVisibility } from '../data/schema';
+import { isClientRole as isClientRoleCheck } from '../data/schema';
 
 interface NewMessageModalProps {
   isOpen: boolean;
   onClose: () => void;
   onMessageSent: () => void;
+  initialContent?: string;
+  initialRecipientId?: string;
 }
 
-export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewMessageModalProps) {
+export default function NewMessageModal({ isOpen, onClose, onMessageSent, initialContent, initialRecipientId }: NewMessageModalProps) {
   const { currentUser, activeRole } = useSession();
   
-  const allClients = useMemo(() => {
-    const clients = getClients();
-    if (activeRole === 'taxpayer' || activeRole === 'business_owner') {
-      return clients.filter(c => c.userId === currentUser?.id);
-    }
-    return clients;
-  }, [activeRole, currentUser]);
+  const allClients = useMemo(() => getClients(), []);
+  const allUsers = useMemo(() => getUsers(), []);
 
+  const [selectedRecipientId, setSelectedRecipientId] = useState<string>('');
   const [selectedClientId, setSelectedClientId] = useState<string>('');
-  
+
   useEffect(() => {
-    if (isOpen && allClients.length > 0 && !selectedClientId) {
-      setSelectedClientId(allClients[0].id);
+    if (isOpen) {
+      if (initialRecipientId) {
+        setSelectedRecipientId(initialRecipientId);
+        const matchClient = allClients.find(c => c.userId === initialRecipientId);
+        if (matchClient) setSelectedClientId(matchClient.id);
+        else setSelectedClientId(allClients[0]?.id || 'client-1');
+      } else if (allClients.length > 0 && !selectedClientId) {
+        setSelectedClientId(allClients[0].id);
+        setSelectedRecipientId(allClients[0].userId);
+      }
     }
-  }, [isOpen, allClients, selectedClientId]);
+  }, [isOpen, initialRecipientId, allClients, selectedClientId]);
 
   const [anchorType, setAnchorType] = useState<'document' | 'task' | null>(null);
   const [selectedAnchorId, setSelectedAnchorId] = useState<string>('');
   const [content, setContent] = useState<string>('');
   const [visibility, setVisibility] = useState<MessageVisibility>('client_visible');
   const [requiresAction, setRequiresAction] = useState<boolean>(false);
-  
-  const [anchorError, setAnchorError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Reset fields when client changes or modal opens/closes
+  // Reset fields when modal opens/closes
   useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
+      if (initialContent) setContent(initialContent);
+    } else {
       setAnchorType(null);
       setSelectedAnchorId('');
       setContent('');
       setVisibility('client_visible');
       setRequiresAction(false);
-      setAnchorError(null);
       setUploadSuccess(null);
     }
-  }, [isOpen]);
+  }, [isOpen, initialContent]);
 
-  const handleClientChange = (clientId: string) => {
-    setSelectedClientId(clientId);
+  const handleRecipientChange = (recId: string) => {
+    setSelectedRecipientId(recId);
+    const matchClient = allClients.find(c => c.userId === recId);
+    if (matchClient) {
+      setSelectedClientId(matchClient.id);
+    } else {
+      setSelectedClientId(allClients[0]?.id || 'client-1');
+      setVisibility('internal');
+    }
     setAnchorType(null);
     setSelectedAnchorId('');
-    setAnchorError(null);
     setUploadSuccess(null);
   };
 
@@ -95,27 +107,27 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
     addDocument(newDoc);
     setAnchorType('document');
     setSelectedAnchorId(newDoc.id);
-    setAnchorError(null);
     setUploadSuccess(`✓ Uploaded and selected "${file.name}" as anchor!`);
   };
 
   const handleSend = () => {
-    if (!selectedAnchorId || !anchorType) {
-      setAnchorError('Please select a document or task to continue.');
-      return;
-    }
     if (!content.trim()) return;
 
     let targetReturnId = 'ret-1';
-    if (anchorType === 'document') {
+    if (selectedClientId) {
+      const returns = getReturnsByClient(selectedClientId);
+      if (returns.length > 0) targetReturnId = returns[0].id;
+    }
+
+    if (anchorType === 'document' && selectedAnchorId) {
       const doc = clientDocs.find(d => d.id === selectedAnchorId);
       if (doc) targetReturnId = doc.returnId;
-    } else if (anchorType === 'task') {
+    } else if (anchorType === 'task' && selectedAnchorId) {
       const tsk = clientTasks.find(t => t.id === selectedAnchorId);
       if (tsk) targetReturnId = tsk.returnId;
     }
 
-    const isClientRole = activeRole === 'taxpayer' || activeRole === 'business_owner';
+    const isClientRole = isClientRoleCheck(activeRole || '');
     const finalVisibility = isClientRole ? 'client_visible' : visibility;
 
     const newMsg: Message = {
@@ -129,7 +141,7 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
       linkedDocumentId: anchorType === 'document' ? selectedAnchorId : undefined,
       linkedTaskId: anchorType === 'task' ? selectedAnchorId : undefined,
       requiresAction: requiresAction,
-      ownerOfNextAction: requiresAction ? (isClientRole ? 'user-1' : 'user-5') : ''
+      ownerOfNextAction: requiresAction ? selectedRecipientId || 'user-2' : ''
     };
 
     addMessage(newMsg);
@@ -139,8 +151,12 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
 
   if (!isOpen) return null;
 
-  const isClientRole = activeRole === 'taxpayer' || activeRole === 'business_owner';
+  const isClientRole = isClientRoleCheck(activeRole || '');
   const isSendDisabled = !content.trim();
+
+  // Internal staff list (excluding current logged-in user so Sarah or Michael don't message themselves)
+  const staffMembers = allUsers.filter(u => (u.roles.includes('reviewer') || u.roles.includes('preparer')) && u.id !== currentUser?.id);
+  const clientMembers = allUsers.filter(u => (!u.roles.includes('reviewer') && !u.roles.includes('preparer')) && u.id !== currentUser?.id);
 
   return (
     <div style={{
@@ -149,7 +165,8 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.75)',
+      backgroundColor: 'rgba(15, 23, 42, 0.45)',
+      backdropFilter: 'blur(3px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -163,7 +180,7 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
         borderRadius: '12px',
         width: '100%',
         maxWidth: '560px',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+        boxShadow: 'var(--shadow-lg)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden'
@@ -177,7 +194,7 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <h3 style={{ margin: 0, color: 'var(--text-primary)', fontSize: '1.15rem', fontWeight: 600 }}>
+          <h3 style={{ margin: 0, color: 'var(--text-primary)', fontSize: '1.15rem', fontWeight: 800 }}>
             New Message
           </h3>
           <button
@@ -198,41 +215,50 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
         {/* Body */}
         <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', maxHeight: '70vh', overflowY: 'auto' }}>
           
-          {/* Client Selector (only for staff roles managing multiple clients) */}
-          {!isClientRole && allClients.length > 1 && (
-            <div>
-              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '6px' }}>
-                Client
-              </label>
-              <select
-                value={selectedClientId}
-                onChange={e => handleClientChange(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-elevated)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.9rem'
-                }}
-              >
-                {allClients.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {getClientNameByClientId(c.id)} ({c.id})
+          {/* Recipient Selector (Allows messaging Michael Rodriguez or Clients) */}
+          <div>
+            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 700, marginBottom: '6px' }}>
+              Recipient / Send To
+            </label>
+            <select
+              value={selectedRecipientId}
+              onChange={e => handleRecipientChange(e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--border)',
+                backgroundColor: 'var(--surface-elevated)',
+                color: 'var(--text-primary)',
+                fontSize: '0.9rem',
+                fontWeight: 600
+              }}
+            >
+              <optgroup label="Internal Staff & CPA Reviewers">
+                {staffMembers.map(u => (
+                  <option key={u.id} value={u.id}>
+                    👤 {u.name} ({u.roles.includes('reviewer') ? 'Senior Reviewer' : 'CPA Preparer'})
                   </option>
                 ))}
-              </select>
-            </div>
-          )}
+              </optgroup>
+              <optgroup label="Client Accounts">
+                {clientMembers.map(u => (
+                  <option key={u.id} value={u.id}>
+                    💼 {u.name} (Client)
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
 
-          {/* Anchor Picker (Requirement 1a & 4) */}
+          {/* Anchor Picker (Optional) */}
           <div>
-            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '4px' }}>
-              Anchor Object <span style={{ color: 'var(--danger)' }}>*</span>
+            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 700, marginBottom: '4px' }}>
+              Anchor Object <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>(Optional)</span>
             </label>
             <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '8px' }}>
-              You must select a Document or Task to anchor this thread. Freestanding messages are not allowed.
+              Optionally link this message thread to a specific Document or Task for context tracking.
             </span>
             
             <select
@@ -247,19 +273,19 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
                 const [type, id] = val.split(':');
                 setAnchorType(type as 'document' | 'task');
                 setSelectedAnchorId(id);
-                setAnchorError(null);
               }}
               style={{
                 width: '100%',
+                boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: '6px',
-                border: anchorError ? '1px solid var(--danger)' : '1px solid var(--border)',
+                border: '1px solid var(--border)',
                 backgroundColor: 'var(--surface-elevated)',
                 color: 'var(--text-primary)',
                 fontSize: '0.9rem'
               }}
             >
-              <option value="">-- Select Document or Task to Anchor --</option>
+              <option value="">-- General Message (No Linked Anchor) --</option>
               <optgroup label="Documents">
                 {clientDocs.map(doc => (
                   <option key={doc.id} value={`document:${doc.id}`}>
@@ -276,29 +302,21 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
               </optgroup>
             </select>
 
-            {/* Validation Error (Requirement 4) */}
-            {anchorError && (
-              <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '6px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>⚠️</span>
-                <span>{anchorError}</span>
-              </div>
-            )}
-
-            {/* Document Upload Mock (Requirement 3) */}
+            {/* Document Upload Quick Launcher */}
             <div style={{
               marginTop: '0.75rem',
               padding: '0.75rem 1rem',
-              backgroundColor: 'rgba(168, 85, 247, 0.05)',
-              border: '1px dashed rgba(168, 85, 247, 0.4)',
-              borderRadius: '6px',
+              backgroundColor: '#f3e8ff',
+              border: '1px dashed #9333ea',
+              borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
               gap: '8px'
             }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                Can't find the right document? Upload it now:
+              <div style={{ fontSize: '0.82rem', color: '#6b21a8', fontWeight: 600 }}>
+                Want to attach a document? Upload it now:
               </div>
               <div>
                 <input
@@ -312,12 +330,12 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
                   onClick={() => fileInputRef.current?.click()}
                   style={{
                     backgroundColor: 'var(--surface)',
-                    border: '1px solid #a855f7',
-                    color: '#d8b4fe',
-                    padding: '6px 12px',
-                    borderRadius: '4px',
+                    border: '1px solid #7e22ce',
+                    color: '#6b21a8',
+                    padding: '6px 14px',
+                    borderRadius: '6px',
                     fontSize: '0.8rem',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -330,31 +348,32 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
               </div>
             </div>
             {uploadSuccess && (
-              <div style={{ color: 'var(--success)', fontSize: '0.85rem', marginTop: '6px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ color: 'var(--success)', fontSize: '0.85rem', marginTop: '6px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>{uploadSuccess}</span>
               </div>
             )}
           </div>
 
-          {/* Visibility Toggle (Requirement 1c) */}
+          {/* Visibility Toggle */}
           <div>
-            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '6px' }}>
-              Visibility
+            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 700, marginBottom: '6px' }}>
+              Visibility Mode
             </label>
             {isClientRole ? (
               <div style={{
                 padding: '10px 12px',
-                backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                border: '1px solid rgba(34, 197, 94, 0.3)',
+                backgroundColor: '#dcfce7',
+                border: '1px solid #16a34a',
                 borderRadius: '6px',
-                color: 'var(--text-primary)',
+                color: '#15803d',
                 fontSize: '0.85rem',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                fontWeight: 600
               }}>
                 <span>👁</span>
-                <span><strong>Client Visible</strong> — This message is shared with your tax preparer.</span>
+                <span><strong>Client Visible</strong> — Shared directly with your CPA tax preparer.</span>
               </div>
             ) : (
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -365,11 +384,11 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
                     flex: 1,
                     padding: '10px 12px',
                     borderRadius: '6px',
-                    border: visibility === 'client_visible' ? '1px solid var(--accent)' : '1px solid var(--border)',
-                    backgroundColor: visibility === 'client_visible' ? 'rgba(168, 85, 247, 0.15)' : 'var(--surface-elevated)',
-                    color: visibility === 'client_visible' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    border: visibility === 'client_visible' ? '1.5px solid var(--accent)' : '1px solid var(--border)',
+                    backgroundColor: visibility === 'client_visible' ? 'var(--accent-subtle)' : 'var(--surface-elevated)',
+                    color: visibility === 'client_visible' ? 'var(--accent)' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     fontSize: '0.85rem',
                     display: 'flex',
                     alignItems: 'center',
@@ -387,11 +406,11 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
                     flex: 1,
                     padding: '10px 12px',
                     borderRadius: '6px',
-                    border: visibility === 'internal' ? '1px solid #f59e0b' : '1px solid var(--border)',
-                    backgroundColor: visibility === 'internal' ? 'rgba(245, 158, 11, 0.15)' : 'var(--surface-elevated)',
-                    color: visibility === 'internal' ? '#fde047' : 'var(--text-secondary)',
+                    border: visibility === 'internal' ? '1.5px solid #d97706' : '1px solid var(--border)',
+                    backgroundColor: visibility === 'internal' ? '#fef3c7' : 'var(--surface-elevated)',
+                    color: visibility === 'internal' ? '#92400e' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     fontSize: '0.85rem',
                     display: 'flex',
                     alignItems: 'center',
@@ -406,9 +425,9 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
             )}
           </div>
 
-          {/* Message Text Input (Requirement 1b) */}
+          {/* Message Text Input */}
           <div>
-            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, marginBottom: '6px' }}>
+            <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 700, marginBottom: '6px' }}>
               Message Text <span style={{ color: 'var(--danger)' }}>*</span>
             </label>
             <textarea
@@ -418,6 +437,7 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
               placeholder="Type your message here..."
               style={{
                 width: '100%',
+                boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: '6px',
                 border: '1px solid var(--border)',
@@ -439,7 +459,7 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
               onChange={e => setRequiresAction(e.target.checked)}
               style={{ width: '16px', height: '16px', cursor: 'pointer' }}
             />
-            <label htmlFor="reqAction" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', cursor: 'pointer' }}>
+            <label htmlFor="reqAction" style={{ color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>
               Flag as requiring action from recipient
             </label>
           </div>
@@ -452,41 +472,39 @@ export default function NewMessageModal({ isOpen, onClose, onMessageSent }: NewM
           borderTop: '1px solid var(--border)',
           display: 'flex',
           justifyContent: 'flex-end',
-          gap: '12px'
+          gap: '10px'
         }}>
           <button
-            type="button"
             onClick={onClose}
             style={{
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-primary)',
               padding: '8px 16px',
               borderRadius: '6px',
-              border: '1px solid var(--border)',
-              backgroundColor: 'transparent',
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
               fontWeight: 600,
-              fontSize: '0.9rem'
+              fontSize: '0.85rem',
+              cursor: 'pointer'
             }}
           >
             Cancel
           </button>
+          
           <button
-            type="button"
             onClick={handleSend}
+            disabled={isSendDisabled}
             style={{
+              backgroundColor: isSendDisabled ? 'var(--border)' : 'var(--accent)',
+              color: isSendDisabled ? 'var(--text-muted)' : '#ffffff',
+              border: 'none',
               padding: '8px 20px',
               borderRadius: '6px',
-              border: 'none',
-              backgroundColor: isSendDisabled ? 'rgba(168, 85, 247, 0.4)' : 'var(--accent)',
-              color: '#fff',
-              cursor: isSendDisabled ? 'not-allowed' : 'pointer',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              opacity: isSendDisabled ? 0.7 : 1,
-              transition: 'all 0.15s ease'
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              cursor: isSendDisabled ? 'not-allowed' : 'pointer'
             }}
           >
-            Send Message
+            Send Message →
           </button>
         </div>
       </div>

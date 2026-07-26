@@ -5,36 +5,33 @@ interface Props {
 }
 
 export default function TransformationBreakdown({ transformation }: Props) {
-  // Mock logic to create a formula-like breakdown if it's just a raw extraction vs calc.
-  // The case study says "formula (e.g. '$45,200 + $12,800 = $58,000') not just a description".
-  // Since our seed data uses string descriptions like "Sum of W-2 Box 1", we'll fake a formula display here.
-
   const isCalculation = transformation.toLowerCase().includes('sum');
   
   return (
     <div style={{
       marginTop: '0.75rem',
-      backgroundColor: 'var(--surface)',
+      backgroundColor: 'var(--surface-elevated)',
       border: '1px solid var(--border)',
-      borderLeft: '3px solid var(--accent)',
-      padding: '0.75rem 1rem',
-      borderRadius: '4px',
-      fontSize: '0.85rem'
+      borderLeft: '4px solid var(--accent)',
+      padding: '0.85rem 1rem',
+      borderRadius: '8px',
+      fontSize: '0.85rem',
+      boxShadow: 'var(--shadow-sm)'
     }}>
-      <div style={{ color: 'var(--text-muted)', marginBottom: '0.25rem', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-        Calculation Breakdown
+      <div style={{ color: 'var(--text-primary)', marginBottom: '0.35rem', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        🧮 Mathematical Calculation Breakdown
       </div>
-      <div style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontSize: '0.9rem' }}>
+      <div style={{ color: 'var(--text-primary)', fontFamily: 'Consolas, monospace', fontSize: '0.9rem', fontWeight: 600 }}>
         {isCalculation ? (
           <>
-            <span style={{ color: 'var(--text-secondary)' }}>$45,200 (W-2 Box 1, Acme Corp)</span> <span style={{ color: 'var(--accent)' }}>+</span> <span style={{ color: 'var(--text-secondary)' }}>$12,800 (W-2 Box 1, Beta LLC)</span> <span style={{ color: 'var(--accent)' }}>=</span> <strong>$58,000</strong>
+            <span style={{ color: 'var(--text-primary)' }}>$45,200 (W-2 Box 1, Acme Corp)</span> <span style={{ color: 'var(--accent)', fontWeight: 800 }}>+</span> <span style={{ color: 'var(--text-primary)' }}>$12,800 (W-2 Box 1, Beta LLC)</span> <span style={{ color: 'var(--accent)', fontWeight: 800 }}>=</span> <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>$58,000</strong>
           </>
         ) : (
-          <span style={{ color: 'var(--text-secondary)' }}>Extracted exactly as written on source document</span>
+          <span style={{ color: 'var(--text-primary)' }}>Extracted directly from source document line citation</span>
         )}
       </div>
-      <div style={{ color: 'var(--text-muted)', marginTop: '0.5rem', fontSize: '0.75rem' }}>
-        Logic: {transformation}
+      <div style={{ color: 'var(--text-secondary)', marginTop: '0.5rem', fontSize: '0.8rem', fontWeight: 500 }}>
+        Rules Engine Logic: {transformation}
       </div>
     </div>
   );

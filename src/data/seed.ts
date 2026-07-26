@@ -3,12 +3,11 @@ import type {
 } from './schema';
 
 export const seedUsers: User[] = [
-  { id: 'user-1', name: 'Sarah Chen', roles: ['preparer', 'taxpayer'], activeRole: 'preparer', avatarUrl: 'https://ui-avatars.com/api/?name=Sarah+Chen' },
+  { id: 'user-1', name: 'Sarah Chen', roles: ['preparer', 'salaried_employee'], activeRole: 'preparer', avatarUrl: 'https://ui-avatars.com/api/?name=Sarah+Chen' },
   { id: 'user-2', name: 'Michael Rodriguez', roles: ['reviewer'], activeRole: 'reviewer', avatarUrl: 'https://ui-avatars.com/api/?name=Michael+Rodriguez' },
-  { id: 'user-3', name: 'James Wilson', roles: ['admin', 'seasonal_staff'], activeRole: 'admin', avatarUrl: 'https://ui-avatars.com/api/?name=James+Wilson' },
-  { id: 'user-4', name: 'Emily Davis', roles: ['taxpayer'], activeRole: 'taxpayer', avatarUrl: 'https://ui-avatars.com/api/?name=Emily+Davis' },
-  { id: 'user-5', name: 'Robert Taylor', roles: ['taxpayer'], activeRole: 'taxpayer', avatarUrl: 'https://ui-avatars.com/api/?name=Robert+Taylor' },
-  { id: 'user-6', name: 'Lisa Anderson', roles: ['taxpayer'], activeRole: 'taxpayer', avatarUrl: 'https://ui-avatars.com/api/?name=Lisa+Anderson' }
+  { id: 'user-4', name: 'Emily Davis', roles: ['business_owner'], activeRole: 'business_owner', avatarUrl: 'https://ui-avatars.com/api/?name=Emily+Davis' },
+  { id: 'user-5', name: 'Robert Taylor', roles: ['salaried_employee'], activeRole: 'salaried_employee', avatarUrl: 'https://ui-avatars.com/api/?name=Robert+Taylor' },
+  { id: 'user-6', name: 'Lisa Anderson', roles: ['trader'], activeRole: 'trader', avatarUrl: 'https://ui-avatars.com/api/?name=Lisa+Anderson' }
 ];
 
 export const seedClients: Client[] = [
@@ -38,6 +37,8 @@ export const seedDocuments: Document[] = [
   { id: 'doc-6', returnId: 'ret-3', name: 'Photo of 1099', type: '1099-MISC', pageCount: 1, uploadedAt: '2024-02-06T10:00:00Z', linkedFieldIds: [] },
 
   { id: 'doc-7', returnId: 'ret-4', name: 'W-2 MegaCorp', type: 'W-2', pageCount: 2, uploadedAt: '2024-02-10T10:00:00Z', linkedFieldIds: [] },
+  { id: 'doc-7b', returnId: 'ret-4', name: '1099-INT Chase Bank', type: '1099-INT', pageCount: 1, uploadedAt: '2024-02-10T11:00:00Z', linkedFieldIds: [] },
+  { id: 'doc-7c', returnId: 'ret-4', name: '1099-DIV Fidelity Investments', type: '1099-DIV', pageCount: 2, uploadedAt: '2024-02-10T12:00:00Z', linkedFieldIds: [] },
   { id: 'doc-8', returnId: 'ret-4', name: '1099-NEC Freelance Work', type: '1099-NEC', pageCount: 1, uploadedAt: '2024-02-11T10:00:00Z', linkedFieldIds: [] },
   { id: 'doc-9', returnId: 'ret-4', name: 'K-1 Real Estate Partnership', type: 'Schedule K-1', pageCount: 5, uploadedAt: '2024-02-12T10:00:00Z', linkedFieldIds: [] },
   { id: 'doc-10', returnId: 'ret-4', name: 'Mortgage Interest Statement', type: '1098', pageCount: 1, uploadedAt: '2024-02-13T10:00:00Z', linkedFieldIds: [] },
@@ -49,6 +50,8 @@ export const seedDocuments: Document[] = [
   { id: 'doc-15', returnId: 'ret-5', name: 'Schedule K-1 Investment Fund', type: 'Schedule K-1', pageCount: 4, uploadedAt: '2023-01-22T10:00:00Z', linkedFieldIds: [] },
 
   { id: 'doc-16', returnId: 'ret-6', name: 'W-2 GlobalTech', type: 'W-2', pageCount: 1, uploadedAt: '2024-02-01T10:00:00Z', linkedFieldIds: [] },
+  { id: 'doc-16b', returnId: 'ret-6', name: '1099-B Broker P&L Report', type: '1099-B', pageCount: 3, uploadedAt: '2024-02-01T11:00:00Z', linkedFieldIds: [] },
+  { id: 'doc-16c', returnId: 'ret-6', name: 'Form 8949 Capital Gains', type: 'Form 8949', pageCount: 2, uploadedAt: '2024-02-01T12:00:00Z', linkedFieldIds: [] },
   { id: 'doc-17', returnId: 'ret-6', name: 'Missing 1099-MISC', type: 'Placeholder', pageCount: 0, uploadedAt: '2024-02-02T10:00:00Z', linkedFieldIds: [] },
 
   { id: 'doc-18', returnId: 'ret-7', name: 'W-2 OldCo', type: 'W-2', pageCount: 1, uploadedAt: '2023-02-01T10:00:00Z', linkedFieldIds: [] }
@@ -113,38 +116,36 @@ export const seedReturnFields: ReturnField[] = [
 
 export const seedTasks: Task[] = [
   // Overdue (2024-03-01) - 3 tasks
-  { id: 'task-1', returnId: 'ret-3', title: 'Upload missing 1099-MISC', ownerRole: 'taxpayer', ownerUserId: 'user-4', dueDate: '2024-03-01', status: 'open', linkedDocumentId: 'doc-6' },
-  { id: 'task-2', returnId: 'ret-7', title: 'Request corrected W-2 from employer', ownerRole: 'taxpayer', ownerUserId: 'user-6', dueDate: '2024-03-01', status: 'blocked', linkedDocumentId: 'doc-18' },
+  { id: 'task-1', returnId: 'ret-3', title: 'Upload missing 1099-MISC', ownerRole: 'salaried_employee', ownerUserId: 'user-4', dueDate: '2024-03-01', status: 'open', linkedDocumentId: 'doc-6' },
+  { id: 'task-2', returnId: 'ret-7', title: 'Request corrected W-2 from employer', ownerRole: 'salaried_employee', ownerUserId: 'user-6', dueDate: '2024-03-01', status: 'blocked', linkedDocumentId: 'doc-18' },
   { id: 'task-3', returnId: 'ret-5', title: 'Review K-1 allocation', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2024-03-01', status: 'in_progress', linkedDocumentId: 'doc-15' },
 
   // Today (2026-07-23) - 5 tasks
   { id: 'task-4', returnId: 'ret-4', title: 'Review W-2 data for accuracy', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-23', status: 'in_progress', linkedDocumentId: 'doc-7' },
   { id: 'task-5', returnId: 'ret-4', title: 'Complete Schedule C', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-23', status: 'open', linkedDocumentId: 'doc-8' },
   { id: 'task-6', returnId: 'ret-5', title: 'Verify cost basis for Lot 3', ownerRole: 'reviewer', ownerUserId: 'user-2', dueDate: '2026-07-23', status: 'open', linkedDocumentId: 'doc-14' },
-  { id: 'task-7', returnId: 'ret-6', title: 'Confirm remaining documents', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-23', status: 'open' },
-  { id: 'task-8', returnId: 'ret-2', title: 'Send initial document checklist', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-23', status: 'done' },
-
-  // This Week (2026-07-24 to 2026-07-27) - 8 tasks
-  { id: 'task-9', returnId: 'ret-4', title: 'Verify charitable donation receipts', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-24', status: 'open', linkedDocumentId: 'doc-12' },
-  { id: 'task-10', returnId: 'ret-4', title: 'Calculate mortgage interest deduction', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-25', status: 'open', linkedDocumentId: 'doc-10' },
-  { id: 'task-11', returnId: 'ret-5', title: 'Final review of tax return', ownerRole: 'reviewer', ownerUserId: 'user-2', dueDate: '2026-07-25', status: 'blocked' },
-  { id: 'task-12', returnId: 'ret-6', title: 'Upload missing 1099-MISC', ownerRole: 'taxpayer', ownerUserId: 'user-6', dueDate: '2026-07-26', status: 'open', linkedDocumentId: 'doc-17' },
-  { id: 'task-13', returnId: 'ret-3', title: 'Provide clearer photo of 1099', ownerRole: 'taxpayer', ownerUserId: 'user-4', dueDate: '2026-07-26', status: 'open', linkedDocumentId: 'doc-6' },
-  { id: 'task-14', returnId: 'ret-2', title: 'Schedule kickoff call', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-27', status: 'open' },
-  { id: 'task-15', returnId: 'ret-7', title: 'Follow up with OldCo payroll', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-27', status: 'open', linkedDocumentId: 'doc-18' },
-  { id: 'task-16', returnId: 'ret-4', title: 'Client review of preliminary numbers', ownerRole: 'taxpayer', ownerUserId: 'user-5', dueDate: '2026-07-27', status: 'blocked' },
-
-  // Next Week (2026-07-30) - 5 tasks
-  { id: 'task-17', returnId: 'ret-4', title: 'Sign and approve return', ownerRole: 'taxpayer', ownerUserId: 'user-5', dueDate: '2026-07-30', status: 'blocked' },
-  { id: 'task-18', returnId: 'ret-1', title: 'Archive 2024 workpapers', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-30', status: 'open' },
-  { id: 'task-19', returnId: 'ret-5', title: 'Process e-file authorization', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-07-30', status: 'open' },
+  { id: 'task-1', returnId: 'ret-3', title: 'Upload missing 1099-MISC', ownerRole: 'business_owner', ownerUserId: 'user-4', dueDate: '2024-03-01', status: 'open', linkedDocumentId: 'doc-6' },
+  { id: 'task-2', returnId: 'ret-7', title: 'Request corrected W-2 from employer', ownerRole: 'trader', ownerUserId: 'user-6', dueDate: '2024-03-01', status: 'blocked', linkedDocumentId: 'doc-18' },
+  { id: 'task-3', returnId: 'ret-1', title: 'Confirm filing receipt', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2024-01-20', status: 'done' },
+  { id: 'task-4', returnId: 'ret-4', title: 'Review Schedule K-1 allocation', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2024-02-28', status: 'in_progress', linkedDocumentId: 'doc-9' },
+  { id: 'task-5', returnId: 'ret-5', title: 'Perform secondary review on stock sales', ownerRole: 'reviewer', ownerUserId: 'user-2', dueDate: '2023-02-15', status: 'done', linkedDocumentId: 'doc-14' },
+  { id: 'task-6', returnId: 'ret-6', title: 'Resolve W-2 wage mismatch', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2024-02-15', status: 'blocked', linkedDocumentId: 'doc-16' },
+  
+  // Additional tasks for Ch09a (due dates around 2026-07-25)
+  { id: 'task-10', returnId: 'ret-1', title: 'Archive 2024 tax records', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-20', status: 'done' },
+  { id: 'task-11', returnId: 'ret-2', title: 'Initial document intake call', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-22', status: 'done' },
+  { id: 'task-12', returnId: 'ret-6', title: 'Upload missing 1099-MISC', ownerRole: 'trader', ownerUserId: 'user-6', dueDate: '2026-07-26', status: 'open', linkedDocumentId: 'doc-17' },
+  { id: 'task-13', returnId: 'ret-3', title: 'Provide clearer photo of 1099', ownerRole: 'business_owner', ownerUserId: 'user-4', dueDate: '2026-07-26', status: 'open', linkedDocumentId: 'doc-6' },
+  { id: 'task-14', returnId: 'ret-4', title: 'Verify property tax deduction amount', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-27', status: 'in_progress', linkedDocumentId: 'doc-11' },
+  { id: 'task-15', returnId: 'ret-5', title: 'Review secondary review findings', ownerRole: 'reviewer', ownerUserId: 'user-2', dueDate: '2026-07-27', status: 'done' },
+  { id: 'task-16', returnId: 'ret-4', title: 'Client review of preliminary numbers', ownerRole: 'salaried_employee', ownerUserId: 'user-5', dueDate: '2026-07-27', status: 'blocked' },
+  { id: 'task-17', returnId: 'ret-4', title: 'Sign and approve return', ownerRole: 'salaried_employee', ownerUserId: 'user-5', dueDate: '2026-07-30', status: 'blocked' },
+  { id: 'task-18', returnId: 'ret-1', title: 'Archive 2024 workpapers', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-30', status: 'open' },
+  { id: 'task-19', returnId: 'ret-5', title: 'Process e-file authorization', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-30', status: 'open' },
   { id: 'task-20', returnId: 'ret-3', title: 'Begin data entry', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-30', status: 'blocked' },
-  { id: 'task-21', returnId: 'ret-6', title: 'Draft Schedule C', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-07-30', status: 'blocked' },
-
-  // Next Month (2026-08-15) - 4 tasks
-  { id: 'task-22', returnId: 'ret-2', title: 'Follow up on document collection', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-08-15', status: 'open' },
-  { id: 'task-23', returnId: 'ret-1', title: 'Check acceptance status from IRS', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-08-15', status: 'done' },
-  { id: 'task-24', returnId: 'ret-4', title: 'Send invoice', ownerRole: 'admin', ownerUserId: 'user-3', dueDate: '2026-08-15', status: 'open' },
+  { id: 'task-22', returnId: 'ret-2', title: 'Follow up on document collection', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-08-15', status: 'open' },
+  { id: 'task-23', returnId: 'ret-1', title: 'Check acceptance status from IRS', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-08-15', status: 'done' },
+  { id: 'task-24', returnId: 'ret-4', title: 'Send invoice', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-08-15', status: 'open' },
   { id: 'task-25', returnId: 'ret-7', title: 'File extension if still blocked', ownerRole: 'preparer', ownerUserId: 'user-1', dueDate: '2026-08-15', status: 'open' }
 ];
 

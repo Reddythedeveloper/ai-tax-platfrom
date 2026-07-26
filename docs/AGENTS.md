@@ -21,6 +21,16 @@ Refer to `docs/Phase0_Blueprint.md` for the approved shared data model, folder s
 
 ---
 
+## 1.2 Revised Scope & Role Model Architecture (Phase 4.5 Decision)
+
+By explicit system design decision, the application scope is intentionally restricted to 5 role identities total:
+- **Client Roles**: `business_owner`, `salaried_employee`, `trader`
+- **Staff Roles**: `preparer`, `reviewer`
+
+Admin and seasonal staff roles are explicitly out of scope for this build and have been removed. This is a deliberate design refinement, not an oversight. Individual taxpayer coverage is fully preserved and enhanced by specializing into 3 distinct tax profiles (Business Owner, Salaried Employee, Trader). Decision 2.4d's manager-grouping toggle on the Dashboard attaches strictly to the `reviewer` role.
+
+---
+
 ## 2. Assigned Challenges
 
 [FILL IN: list the specific challenge numbers assigned, e.g. "01, 02, 05, 07, 10"]

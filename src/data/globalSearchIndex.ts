@@ -13,6 +13,7 @@ import {
   getUserById,
 } from './mockDb';
 import type { User, Role } from './schema';
+import { isClientRole } from './schema';
 
 export interface GlobalSearchResult {
   id: string;
@@ -27,14 +28,23 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
   const lower = query.toLowerCase().trim();
   const results: GlobalSearchResult[] = [];
 
-  const isClient = role === 'taxpayer' || role === 'business_owner';
+  const isClient = isClientRole(role);
   const clients = getClients();
   const myClient = isClient ? clients.find(c => c.userId === user.id) : null;
   const myClientId = myClient?.id;
 
-  // 1. Search Clients (Staff only)
+  // Preparer-specific scope helpers
+  const preparerReturns = role === 'preparer' ? getReturnsByPreparer(user.id) : [];
+  const preparerReturnIds = new Set(preparerReturns.map(r => r.id));
+  const preparerClientIds = new Set(preparerReturns.map(r => r.clientId));
+
+  // 1. Search Clients (Staff only, scoped for preparer)
   if (!isClient) {
-    for (const c of clients) {
+    const visibleClients = role === 'preparer' 
+      ? clients.filter(c => preparerClientIds.has(c.id))
+      : clients;
+
+    for (const c of visibleClients) {
       const cName = getClientNameByClientId(c.id);
       const cUser = getUserById(c.userId);
       const email = cUser ? `${cUser.name.toLowerCase().replace(' ', '.')}@example.com` : '';
@@ -50,14 +60,14 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
     }
   }
 
-  // 2. Search Returns
-  const allReturns = isClient && myClientId
+  // 2. Search Returns (Strictly scoped)
+  const visibleReturns = isClient && myClientId
     ? getReturnsByClient(myClientId)
     : role === 'preparer'
-      ? getReturnsByPreparer(user.id)
+      ? preparerReturns
       : getReturns();
 
-  for (const ret of allReturns) {
+  for (const ret of visibleReturns) {
     const cName = getClientNameByClientId(ret.clientId);
     const title = `${cName} - ${ret.taxYear} Return`;
     if (title.toLowerCase().includes(lower) || ret.status.toLowerCase().includes(lower) || String(ret.taxYear).includes(lower)) {
@@ -71,12 +81,14 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
     }
   }
 
-  // 3. Search Documents
-  const allDocs = isClient && myClientId
+  // 3. Search Documents (Strictly scoped)
+  const visibleDocs = isClient && myClientId
     ? getDocumentsByClient(myClientId)
-    : getDocuments();
+    : role === 'preparer'
+      ? getDocuments().filter(d => preparerReturnIds.has(d.returnId))
+      : getDocuments();
 
-  for (const doc of allDocs) {
+  for (const doc of visibleDocs) {
     if (doc.name.toLowerCase().includes(lower) || doc.type.toLowerCase().includes(lower)) {
       results.push({
         id: doc.id,
@@ -88,12 +100,14 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
     }
   }
 
-  // 4. Search Tasks
-  const allTasks = isClient && myClientId
+  // 4. Search Tasks (Strictly scoped)
+  const visibleTasks = isClient && myClientId
     ? getTasksByClient(myClientId)
-    : getTasks();
+    : role === 'preparer'
+      ? getTasks().filter(t => preparerReturnIds.has(t.returnId))
+      : getTasks();
 
-  for (const task of allTasks) {
+  for (const task of visibleTasks) {
     if (task.title.toLowerCase().includes(lower) || task.status.toLowerCase().includes(lower) || task.ownerRole.toLowerCase().includes(lower)) {
       results.push({
         id: task.id,
@@ -105,21 +119,20 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
     }
   }
 
-  // 5. Search Messages
-  let allMsgs = getMessages();
+  // 5. Search Messages (Strictly scoped)
+  let visibleMsgs = getMessages();
   if (isClient) {
     if (myClientId) {
       const myRetIds = new Set(getReturnsByClient(myClientId).map(r => r.id));
-      allMsgs = allMsgs.filter(m => myRetIds.has(m.returnId) && m.visibility === 'client_visible');
+      visibleMsgs = visibleMsgs.filter(m => myRetIds.has(m.returnId) && m.visibility === 'client_visible');
     } else {
-      allMsgs = [];
+      visibleMsgs = [];
     }
   } else if (role === 'preparer') {
-    const myRetIds = new Set(getReturnsByPreparer(user.id).map(r => r.id));
-    allMsgs = allMsgs.filter(m => myRetIds.has(m.returnId));
+    visibleMsgs = visibleMsgs.filter(m => preparerReturnIds.has(m.returnId));
   }
 
-  for (const msg of allMsgs) {
+  for (const msg of visibleMsgs) {
     const sender = getUserName(msg.senderId);
     if (msg.content.toLowerCase().includes(lower) || sender.toLowerCase().includes(lower)) {
       results.push({
@@ -132,5 +145,5 @@ export function searchGlobal(query: string, user: User, role: Role): GlobalSearc
     }
   }
 
-  return results.slice(0, 15); // Limit to top 15 results
+  return results.slice(0, 15);
 }

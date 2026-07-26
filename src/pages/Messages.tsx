@@ -8,21 +8,25 @@ import ContextualBackLink from '../components/ContextualBackLink';
 import PersistentContextHeader from '../components/PersistentContextHeader';
 import { useLocalSearch } from '../hooks/useLocalSearch';
 import NewMessageModal from '../components/NewMessageModal';
+import { isClientRole } from '../data/schema';
 
 export default function Messages() {
   const { currentUser, activeRole } = useSession();
   const [searchParams] = useSearchParams();
-  const highlightThreadId = searchParams.get('thread');
+  const highlightThreadId = searchParams.get('highlight') || searchParams.get('thread');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [targetRecipientId, setTargetRecipientId] = useState<string | undefined>(undefined);
   const [refreshCounter, setRefreshCounter] = useState(0);
+
+  const allUsers = useMemo(() => getUsers(), []);
 
   const data = useMemo(() => {
     if (!currentUser) return null;
 
     let allMessages: ReturnType<typeof getMessages> = [];
 
-    if (activeRole === 'taxpayer' || activeRole === 'business_owner') {
+    if (isClientRole(activeRole || '')) {
       const clients = getClients();
       const client = clients.find(c => c.userId === currentUser.id);
       if (client) {
@@ -47,13 +51,13 @@ export default function Messages() {
     return { messages: allMessages };
   }, [currentUser, activeRole, refreshCounter]);
 
-  // Stage 1 Local Search (Ch09b)
+  // Stage 1 Local Search
   const { query, setQuery, filteredItems: searchedMessages } = useLocalSearch(
     data ? data.messages : [],
     ['content', 'returnId', 'threadId']
   );
 
-  // Group searched messages by return/anchor object (Ch09a)
+  // Group searched messages by return/anchor object
   const groupedMessages = useMemo(() => {
     const map = new Map<string, { returnId: string; title: string; messages: typeof searchedMessages }>();
     for (const msg of searchedMessages) {
@@ -68,7 +72,7 @@ export default function Messages() {
     return Array.from(map.values());
   }, [searchedMessages]);
 
-  // Collapsible state (Ch09a)
+  // Collapsible state
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const toggleGroup = (retId: string) => {
@@ -97,31 +101,113 @@ export default function Messages() {
     };
     el.addEventListener('scroll', handleScroll);
     return () => el.removeEventListener('scroll', handleScroll);
-  }, [highlightThreadId, data]);
+  }, [highlightThreadId]);
 
-  if (!currentUser || !data) return <div style={{ padding: '2rem', color: 'var(--text-primary)' }}>Loading...</div>;
+  const handleOpenNewMessageForRecipient = (recId?: string) => {
+    setTargetRecipientId(recId);
+    setIsNewModalOpen(true);
+  };
+
+  if (!currentUser || !data) {
+    return <div style={{ color: 'var(--text-primary)', padding: '2rem' }}>Loading messages...</div>;
+  }
+
+  const pageTitle = isClientRole(activeRole || '') ? 'Messages with Tax Preparer' : 'Client & Staff Communications';
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 80px)', overflow: 'hidden' }}>
-      <PersistentContextHeader title="Messages Feed" status="Active" />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+      <PersistentContextHeader title="Client & Staff Communications" status="Messages" />
 
       <div style={{ padding: '0 1.25rem' }}>
         <ContextualBackLink />
       </div>
 
+      {/* Internal Staff Directory Strip */}
+      <div style={{
+        margin: '0 1.25rem 1rem 1.25rem',
+        padding: '12px 16px',
+        backgroundColor: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: '10px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '12px',
+        boxShadow: 'var(--shadow-sm)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '1rem' }}>💬</span>
+          <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+            Internal Staff & Reviewers Directory:
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {currentUser.id !== 'user-2' && (
+            <button
+              onClick={() => handleOpenNewMessageForRecipient('user-2')}
+              style={{
+                backgroundColor: '#f3e8ff',
+                color: '#6b21a8',
+                border: '1px solid #c084fc',
+                padding: '6px 14px',
+                borderRadius: '16px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+              title="Send message to Michael Rodriguez (Senior Reviewer)"
+            >
+              <span>👤</span>
+              <span>Michael Rodriguez (Senior Reviewer)</span>
+              <span style={{ fontSize: '0.72rem', color: '#7e22ce' }}>→</span>
+            </button>
+          )}
+
+          {currentUser.id !== 'user-1' && (
+            <button
+              onClick={() => handleOpenNewMessageForRecipient('user-1')}
+              style={{
+                backgroundColor: 'var(--accent-subtle)',
+                color: 'var(--accent)',
+                border: '1px solid var(--accent)',
+                padding: '6px 14px',
+                borderRadius: '16px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+              title="Send message to Sarah Chen (CPA Preparer)"
+            >
+              <span>👤</span>
+              <span>Sarah Chen (CPA Preparer)</span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--accent)' }}>→</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Workspace Layout */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: '2rem', flex: 1, minHeight: 0, padding: '0 1.25rem 1.25rem 1.25rem' }}>
-        {/* Main Feed */}
-        <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ color: 'var(--text-primary)', margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>
-              Messages ({searchedMessages.length})
+        
+        {/* Messages Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+            <h2 style={{ color: 'var(--text-primary)', margin: 0, fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.5px' }}>
+              {pageTitle} ({searchedMessages.length})
             </h2>
             
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-              {/* Stage 1 Search Bar (Ch09b) */}
               <input
                 type="text"
-                placeholder="🔍 Search messages..."
+                placeholder="🔍 Search chats..."
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 style={{
@@ -141,10 +227,10 @@ export default function Messages() {
                 border: 'none',
                 padding: '0.5rem 1rem',
                 borderRadius: '6px',
-                fontWeight: 600,
+                fontWeight: 700,
                 cursor: 'pointer',
                 fontSize: '0.85rem'
-              }} onClick={() => setIsNewModalOpen(true)}>
+              }} onClick={() => handleOpenNewMessageForRecipient(undefined)}>
                 + New Message
               </button>
             </div>
@@ -155,7 +241,7 @@ export default function Messages() {
               <div style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '3rem' }}>No messages found matching query.</div>
             ) : (
               groupedMessages.map(group => {
-                const isCollapsed = collapsedGroups[group.returnId] || false;
+                const isCollapsed = collapsedGroups[group.returnId] !== false;
 
                 return (
                   <div key={group.returnId} style={{
@@ -163,42 +249,56 @@ export default function Messages() {
                     border: '1px solid var(--border)',
                     borderRadius: '8px',
                     marginBottom: '1.25rem',
-                    overflow: 'hidden',
+                    overflow: 'visible',
+                    boxShadow: 'var(--shadow-sm)'
                   }}>
-                    {/* Collapsible Group Header (Ch09a) */}
-                    <div
+                    {/* Collapsible Group Header */}
+                    <div 
                       onClick={() => toggleGroup(group.returnId)}
                       style={{
-                        padding: '0.85rem 1.25rem',
+                        padding: '0.75rem 1.25rem',
                         backgroundColor: 'var(--surface-elevated)',
                         borderBottom: isCollapsed ? 'none' : '1px solid var(--border)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         cursor: 'pointer',
-                        userSelect: 'none',
+                        userSelect: 'none'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{isCollapsed ? '▶' : '▼'}</span>
-                        <h3 style={{ color: 'var(--text-primary)', margin: 0, fontWeight: 600, fontSize: '1.05rem' }}>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                          {isCollapsed ? '▶' : '▼'}
+                        </span>
+                        <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.95rem' }}>
                           {group.title}
-                        </h3>
-                        <span style={{ backgroundColor: 'var(--surface)', color: 'var(--text-secondary)', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
+                        </span>
+                        <span style={{ 
+                          backgroundColor: 'var(--surface)',
+                          color: 'var(--text-secondary)',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          border: '1px solid var(--border)'
+                        }}>
                           {group.messages.length}
                         </span>
                       </div>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                         {isCollapsed ? 'Click to expand' : 'Click to collapse'}
                       </span>
                     </div>
 
                     {/* Messages in Group */}
                     {!isCollapsed && (
-                      <div style={{ padding: '1rem' }}>
+                      <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         {group.messages.map(msg => (
                           <div key={msg.id} id={`thread-${msg.threadId}`}>
-                            <MessageThread message={msg} />
+                            <MessageThread 
+                              message={msg}
+                              onReplySent={() => setRefreshCounter(c => c + 1)}
+                            />
                           </div>
                         ))}
                       </div>
@@ -210,18 +310,27 @@ export default function Messages() {
           </div>
         </div>
 
-        {/* Sidebar: Open Requests */}
+        {/* Sidebar Column: Open Requests */}
         <div style={{ overflowY: 'auto' }}>
-          <OpenRequestsPanel messages={data.messages} users={getUsers()} activeRole={activeRole || 'taxpayer'} />
+          <OpenRequestsPanel
+            messages={data.messages}
+            users={allUsers}
+            activeRole={activeRole || ''}
+          />
         </div>
+
       </div>
 
+      {/* New Message Modal with Recipient Pre-selection */}
       <NewMessageModal
         isOpen={isNewModalOpen}
-        onClose={() => setIsNewModalOpen(false)}
+        initialRecipientId={targetRecipientId}
+        onClose={() => {
+          setIsNewModalOpen(false);
+          setTargetRecipientId(undefined);
+        }}
         onMessageSent={() => setRefreshCounter(c => c + 1)}
       />
     </div>
   );
 }
-

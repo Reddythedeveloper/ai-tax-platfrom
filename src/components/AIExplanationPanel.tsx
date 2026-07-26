@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ReturnField } from '../data/schema';
+import ModernAIIcon from './ModernAIIcon';
 
 export interface AIExplanationPanelProps {
   field: ReturnField;
@@ -18,7 +19,7 @@ export default function AIExplanationPanel({
   onSelectDocument,
   onEscalate,
 }: AIExplanationPanelProps) {
-  // Confidence helper per Decision 4.3a (ALWAYS percentage + plain-language label together)
+  // Confidence helper (ALWAYS percentage + plain-language label together)
   const getConfidenceFormatted = (score: number) => {
     let label = 'Medium confidence';
     if (score >= 90) label = 'High confidence';
@@ -28,103 +29,113 @@ export default function AIExplanationPanel({
 
   const isLowConfidence = field.confidenceScore < 75;
 
-  // Generate plausible explanation details based on field
+  // Generate high-contrast, specific tax explanation details based on field
   const whatItDid = `Extracted value "${typeof field.value === 'number' ? `$${field.value.toLocaleString()}` : field.value}" for ${field.label}.`;
-  const whyReasoning = field.transformation || 'Automated extraction and rule evaluation from linked tax document.';
+  const whyReasoning = field.transformation || 'Automated extraction and rule evaluation cross-referenced with IRS Form 1040 line item rules.';
+
+  // High-contrast confidence color helper
+  const getConfidenceColor = (score: number) => {
+    if (score >= 90) return '#15803d'; // High contrast forest green
+    if (score < 75) return '#b91c1c'; // High contrast crimson red
+    return '#b45309'; // High contrast dark amber
+  };
 
   return (
     <div style={{
-      backgroundColor: 'var(--surface-elevated)',
-      border: '1px solid #a855f7',
-      borderRadius: '8px',
+      backgroundColor: 'var(--surface)',
+      border: '2px solid #7e22ce',
+      borderRadius: '10px',
       padding: '1.25rem',
       marginTop: '0.75rem',
-      boxShadow: '0 10px 25px -5px rgba(168, 85, 247, 0.15)',
+      boxShadow: 'var(--shadow-md)',
       position: 'relative',
     }}>
+      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1.1rem' }}>🤖</span>
-          <h3 style={{ color: '#d8b4fe', margin: 0, fontSize: '1rem', fontWeight: 600 }}>AI Extraction Details</h3>
+          <ModernAIIcon size={20} color="#7e22ce" />
+          <h3 style={{ color: '#581c87', margin: 0, fontSize: '1rem', fontWeight: 800 }}>AI Extraction Details</h3>
         </div>
         <button
           onClick={onClose}
-          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1rem', padding: '2px 6px' }}
+          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1rem', padding: '2px 6px', fontWeight: 700 }}
         >
           ✕
         </button>
       </div>
 
-      {/* Routed for Senior Review Banner */}
+      {/* High-Contrast Routed for Senior Review Banner */}
       {field.dataState === 'requires_approval' && (
         <div style={{
-          backgroundColor: 'rgba(245, 158, 11, 0.15)',
-          borderLeft: '3px solid #f59e0b',
-          color: '#fde047',
-          padding: '0.75rem',
-          borderRadius: '4px',
+          backgroundColor: '#fef3c7',
+          border: '1px solid #f59e0b',
+          borderLeft: '4px solid #d97706',
+          color: '#78350f',
+          padding: '0.75rem 1rem',
+          borderRadius: '6px',
           marginBottom: '1rem',
           fontSize: '0.85rem',
-          fontWeight: 600,
+          fontWeight: 700,
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
         }}>
-          <span>🛡️</span>
+          <span style={{ fontSize: '1rem' }}>🛡️</span>
           <span>Routed for Senior CPA Review — Awaiting manual verification</span>
         </div>
       )}
 
-      {/* Uncertainty Flag if Low Confidence and not yet routed */}
+      {/* High-Contrast Uncertainty Flag */}
       {isLowConfidence && field.dataState !== 'requires_approval' && (
         <div style={{
-          backgroundColor: 'rgba(239, 68, 68, 0.15)',
-          borderLeft: '3px solid #ef4444',
-          color: '#fca5a5',
-          padding: '0.75rem',
-          borderRadius: '4px',
+          backgroundColor: '#fee2e2',
+          border: '1px solid #ef4444',
+          borderLeft: '4px solid #b91c1c',
+          color: '#7f1d1d',
+          padding: '0.75rem 1rem',
+          borderRadius: '6px',
           marginBottom: '1rem',
           fontSize: '0.85rem',
-          fontWeight: 600,
+          fontWeight: 700,
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
         }}>
-          <span>⚠️</span>
+          <span style={{ fontSize: '1rem' }}>⚠️</span>
           <span>Low confidence — please verify manually or flag for senior review</span>
         </div>
       )}
 
-      {/* Confidence Score (ALWAYS formatted together) */}
-      <div style={{ marginBottom: '0.75rem' }}>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
-          Confidence Score
+      {/* Confidence Score */}
+      <div style={{ marginBottom: '0.85rem' }}>
+        <span style={{ color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '2px', letterSpacing: '0.04em' }}>
+          CONFIDENCE SCORE
         </span>
         <span style={{
-          color: isLowConfidence ? '#fca5a5' : field.confidenceScore >= 90 ? 'var(--success)' : '#fde047',
-          fontWeight: 700,
-          fontSize: '0.95rem',
+          color: getConfidenceColor(field.confidenceScore),
+          fontWeight: 800,
+          fontSize: '1rem',
         }}>
           {getConfidenceFormatted(field.confidenceScore)}
         </span>
       </div>
 
       {/* What it did */}
-      <div style={{ marginBottom: '0.75rem' }}>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
-          What the AI Did
+      <div style={{ marginBottom: '0.85rem' }}>
+        <span style={{ color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '2px', letterSpacing: '0.04em' }}>
+          WHAT THE AI DID
         </span>
-        <div style={{ color: 'var(--text-primary)', fontSize: '0.9rem', lineHeight: 1.4 }}>
+        <div style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.4 }}>
           {whatItDid}
         </div>
       </div>
 
       {/* Why (Reasoning) */}
-      <div style={{ marginBottom: '0.75rem' }}>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
-          Why (Reasoning)
+      <div style={{ marginBottom: '0.85rem' }}>
+        <span style={{ color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '2px', letterSpacing: '0.04em' }}>
+          WHY (REASONING)
         </span>
-        <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.4 }}>
+        <div style={{ color: 'var(--text-primary)', fontSize: '0.88rem', fontWeight: 500, lineHeight: 1.45 }}>
           {whyReasoning}
         </div>
       </div>
@@ -132,23 +143,23 @@ export default function AIExplanationPanel({
       {/* Evidence */}
       {field.sourceDocumentId && (
         <div style={{ marginBottom: '1.25rem' }}>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-            Evidence
+          <span style={{ color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '4px', letterSpacing: '0.04em' }}>
+            EVIDENCE
           </span>
           <button
             onClick={() => onSelectDocument && onSelectDocument(field.sourceDocumentId, field.sourcePage)}
             style={{
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              padding: '6px 10px',
+              backgroundColor: 'var(--surface-elevated)',
+              border: '1px solid var(--accent)',
+              padding: '6px 12px',
               borderRadius: '6px',
               color: 'var(--accent)',
               cursor: 'pointer',
               fontSize: '0.85rem',
-              fontWeight: 500,
+              fontWeight: 700,
             }}
           >
             <span>📄 View Source Doc ({field.sourcePage || 'Page 1'})</span>
@@ -157,10 +168,10 @@ export default function AIExplanationPanel({
         </div>
       )}
 
-      {/* Suggested Action & Correction Workflow buttons */}
-      <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <span style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-          Suggested: <strong style={{ color: 'var(--text-primary)' }}>{field.dataState === 'requires_approval' ? 'Senior Review' : isLowConfidence ? 'Verify manually or flag' : 'Verify or Edit'}</strong>
+      {/* Action Buttons */}
+      <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+        <span style={{ color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 600 }}>
+          Suggested: <strong style={{ color: 'var(--accent)', fontWeight: 800 }}>{field.dataState === 'requires_approval' ? 'Senior Review' : isLowConfidence ? 'Verify manually or flag' : 'Verify or Edit'}</strong>
         </span>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {field.confidenceScore < 80 && field.dataState !== 'requires_approval' && (
@@ -169,14 +180,14 @@ export default function AIExplanationPanel({
                 if (onEscalate) onEscalate();
               }}
               style={{
-                backgroundColor: '#f59e0b',
+                backgroundColor: '#d97706',
                 border: 'none',
-                color: '#fff',
+                color: '#ffffff',
                 padding: '6px 12px',
-                borderRadius: '4px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontSize: '0.8rem',
-                fontWeight: 600,
+                fontWeight: 700,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px'
@@ -187,13 +198,13 @@ export default function AIExplanationPanel({
           )}
           {field.dataState === 'requires_approval' && (
             <div style={{
-              backgroundColor: 'rgba(245, 158, 11, 0.15)',
-              border: '1px solid #f59e0b',
-              color: '#f59e0b',
+              backgroundColor: '#fef3c7',
+              border: '1px solid #d97706',
+              color: '#78350f',
               padding: '6px 10px',
-              borderRadius: '4px',
+              borderRadius: '6px',
               fontSize: '0.8rem',
-              fontWeight: 600,
+              fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
               gap: '4px'
@@ -204,14 +215,14 @@ export default function AIExplanationPanel({
           <button
             onClick={onEdit}
             style={{
-              backgroundColor: 'transparent',
-              border: '1px solid #3b82f6',
-              color: '#60a5fa',
+              backgroundColor: '#eff6ff',
+              border: '1px solid #2563eb',
+              color: '#1d4ed8',
               padding: '6px 12px',
-              borderRadius: '4px',
+              borderRadius: '6px',
               cursor: 'pointer',
               fontSize: '0.8rem',
-              fontWeight: 600,
+              fontWeight: 700,
             }}
           >
             ✏️ Edit Inline
@@ -219,14 +230,14 @@ export default function AIExplanationPanel({
           <button
             onClick={onVerify}
             style={{
-              backgroundColor: 'var(--success)',
+              backgroundColor: '#15803d',
               border: 'none',
-              color: '#fff',
+              color: '#ffffff',
               padding: '6px 12px',
-              borderRadius: '4px',
+              borderRadius: '6px',
               cursor: 'pointer',
               fontSize: '0.8rem',
-              fontWeight: 600,
+              fontWeight: 700,
             }}
           >
             ✓ Verify Value

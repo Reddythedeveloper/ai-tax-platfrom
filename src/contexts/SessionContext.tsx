@@ -1,38 +1,88 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { User, Role } from '../data/schema';
 import { getUserById, getUsers } from '../data/mockDb';
+
 interface SessionContextValue {
-  currentUser: User;
+  currentUser: User | null;
   activeRole: Role;
   switchRole: (role: Role) => void;
   switchUser: (userId: string) => void;
+  logout: () => void;
   availableUsers: User[];
 }
+
+const SESSION_USER_KEY = 'taxflow_session_user_id';
+const SESSION_ROLE_KEY = 'taxflow_session_role';
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  // Default to first user in seed data
   const allUsers = getUsers();
-  const [currentUser, setCurrentUser] = useState<User>(allUsers[0]);
-  const [activeRole, setActiveRole] = useState<Role>(allUsers[0].activeRole);
 
+  // Modular SessionStorage Persistence Initialization
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    try {
+      const savedUserId = sessionStorage.getItem(SESSION_USER_KEY);
+      if (savedUserId) {
+        const found = getUserById(savedUserId);
+        if (found) return found;
+      }
+    } catch (e) {
+      console.warn('SessionStorage read error', e);
+    }
+    return null;
+  });
+
+  const [activeRole, setActiveRole] = useState<Role>(() => {
+    try {
+      const savedRole = sessionStorage.getItem(SESSION_ROLE_KEY);
+      if (savedRole) return savedRole as Role;
+    } catch (e) {
+      console.warn('SessionStorage read error', e);
+    }
+    return 'preparer';
+  });
+
+  // Switch role with SessionStorage update
   const switchRole = useCallback((role: Role) => {
-    if (currentUser.roles.includes(role)) {
+    if (currentUser && currentUser.roles.includes(role)) {
       setActiveRole(role);
+      try {
+        sessionStorage.setItem(SESSION_ROLE_KEY, role);
+      } catch (e) {
+        console.warn('SessionStorage write error', e);
+      }
     } else {
-      console.warn(`User ${currentUser.name} does not have role: ${role}`);
+      console.warn(`User does not have role: ${role}`);
     }
   }, [currentUser]);
 
+  // Switch user with SessionStorage update
   const switchUser = useCallback((userId: string) => {
     const user = getUserById(userId);
     if (user) {
       setCurrentUser(user);
       setActiveRole(user.activeRole);
+      try {
+        sessionStorage.setItem(SESSION_USER_KEY, user.id);
+        sessionStorage.setItem(SESSION_ROLE_KEY, user.activeRole);
+      } catch (e) {
+        console.warn('SessionStorage write error', e);
+      }
     } else {
       console.warn(`User not found: ${userId}`);
+    }
+  }, []);
+
+  // Logout with SessionStorage cleanup
+  const logout = useCallback(() => {
+    setCurrentUser(null);
+    try {
+      sessionStorage.removeItem(SESSION_USER_KEY);
+      sessionStorage.removeItem(SESSION_ROLE_KEY);
+    } catch (e) {
+      console.warn('SessionStorage cleanup error', e);
     }
   }, []);
 
@@ -42,6 +92,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       activeRole,
       switchRole,
       switchUser,
+      logout,
       availableUsers: allUsers,
     }}>
       {children}

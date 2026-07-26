@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Presentation PDF & Helper Scripts (Not Pushed to Git)
+*.pdf
+generate_pdf.py
+TaxAI_Platform_*.html
+TaxAI_Platform_*.txt

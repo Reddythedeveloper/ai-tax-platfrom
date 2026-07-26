@@ -1,4 +1,13 @@
-export type Role = 'taxpayer' | 'business_owner' | 'preparer' | 'reviewer' | 'admin' | 'seasonal_staff';
+export type ClientRole = 'business_owner' | 'salaried_employee' | 'trader';
+export type StaffRole = 'preparer' | 'reviewer';
+export type Role = ClientRole | StaffRole;
+
+export const CLIENT_ROLES: ClientRole[] = ['business_owner', 'salaried_employee', 'trader'];
+
+export function isClientRole(role: string): role is ClientRole {
+  return CLIENT_ROLES.includes(role as ClientRole);
+}
+
 
 export type ReturnStatus = 'not_started' | 'gathering_docs' | 'in_preparation' | 'pending_review' | 'pending_client_action' | 'filed' | 'blocked';
 
@@ -96,3 +105,22 @@ export interface AIOutput {
   evidenceRefs: string[];
   suggestedAction?: string;
 }
+
+export interface QuestionnaireQuestion {
+  id: string;
+  title: string;
+  subtitle?: string;
+  type: 'yes_no' | 'text' | 'select';
+  options?: string[];
+  placeholder?: string;
+}
+
+export interface QuestionnaireSection {
+  id: string;
+  title: string;
+  description: string;
+  questions: QuestionnaireQuestion[];
+}
+
+export type QuestionnaireAnswerRecord = Record<string, string>;
+

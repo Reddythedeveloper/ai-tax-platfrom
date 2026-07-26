@@ -3,14 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import { useSession } from '../contexts/SessionContext';
 import { searchGlobal, type GlobalSearchResult } from '../data/globalSearchIndex';
 
-export default function GlobalSearchBar() {
+interface Props {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function GlobalSearchBar({ isOpen: externalIsOpen = false, onClose }: Props) {
   const { currentUser, activeRole } = useSession();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(externalIsOpen);
   const [results, setResults] = useState<GlobalSearchResult[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setIsOpen(externalIsOpen);
+    if (externalIsOpen) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [externalIsOpen]);
 
   useEffect(() => {
     if (!currentUser || !activeRole) return;
@@ -23,30 +35,20 @@ export default function GlobalSearchBar() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        inputRef.current?.focus();
         setIsOpen(true);
+        setTimeout(() => inputRef.current?.focus(), 100);
       } else if (e.key === 'Escape') {
         setIsOpen(false);
-        inputRef.current?.blur();
+        if (onClose) onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Close when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [onClose]);
 
   const handleSelect = (url: string) => {
     setIsOpen(false);
+    if (onClose) onClose();
     setQuery('');
     navigate(url);
   };
@@ -62,67 +64,88 @@ export default function GlobalSearchBar() {
     }
   };
 
-  return (
-    <div ref={containerRef} style={{ position: 'relative', width: '320px' }}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-        <input
-          ref={inputRef}
-          type="text"
-          placeholder="⚡ Global Search (Ctrl+K)..."
-          value={query}
-          onChange={e => {
-            setQuery(e.target.value);
-            setIsOpen(true);
-          }}
-          onFocus={() => setIsOpen(true)}
-          style={{
-            width: '100%',
-            backgroundColor: 'var(--surface-elevated)',
-            border: '1px solid var(--border)',
-            borderRadius: '20px',
-            padding: '6px 14px 6px 32px',
-            color: 'var(--text-primary)',
-            fontSize: '0.85rem',
-            outline: 'none',
-            transition: 'all 0.2s ease',
-            boxShadow: isOpen ? '0 0 0 2px var(--accent)' : 'none',
-          }}
-        />
-        <span style={{ position: 'absolute', left: '10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          🔍
-        </span>
-        {query && (
-          <span
-            onClick={() => { setQuery(''); inputRef.current?.focus(); }}
-            style={{ position: 'absolute', right: '12px', fontSize: '0.8rem', color: 'var(--text-muted)', cursor: 'pointer' }}
-          >
-            ✕
-          </span>
-        )}
-      </div>
+  if (!isOpen) return null;
 
-      {isOpen && query.trim().length > 0 && (
-        <div style={{
-          position: 'absolute',
-          top: '100%',
-          left: 0,
-          right: 0,
-          marginTop: '6px',
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: 0, right: 0, bottom: 0, left: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.4)',
+        backdropFilter: 'blur(3px)',
+        zIndex: 9999,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        paddingTop: '80px'
+      }}
+      onClick={() => {
+        setIsOpen(false);
+        if (onClose) onClose();
+      }}
+    >
+      <div
+        ref={containerRef}
+        onClick={e => e.stopPropagation()}
+        style={{
+          width: '560px',
+          maxWidth: '92vw',
           backgroundColor: 'var(--surface)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
-          maxHeight: '400px',
-          overflowY: 'auto',
-          zIndex: 9999,
+          borderRadius: '12px',
+          boxShadow: 'var(--shadow-lg)',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Search Header */}
+        <div style={{
+          padding: '14px 18px',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          backgroundColor: 'var(--surface-elevated)'
         }}>
-          {results.length === 0 ? (
-            <div style={{ padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          <span style={{ fontSize: '1.1rem', color: 'var(--text-muted)' }}>🔍</span>
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Search returns, clients, documents, tasks, or chats..."
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            style={{
+              flex: 1,
+              backgroundColor: 'transparent',
+              border: 'none',
+              color: 'var(--text-primary)',
+              fontSize: '1rem',
+              outline: 'none',
+              fontWeight: 500
+            }}
+          />
+          <kbd style={{
+            fontSize: '0.72rem',
+            backgroundColor: 'var(--surface)',
+            border: '1px solid var(--border)',
+            padding: '2px 6px',
+            borderRadius: '4px',
+            color: 'var(--text-muted)'
+          }}>ESC</kbd>
+        </div>
+
+        {/* Results Body */}
+        <div style={{ maxHeight: '420px', overflowY: 'auto', padding: '8px 0' }}>
+          {query.trim().length === 0 ? (
+            <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              Type a client name, document title, return ID, or tax line item...
+            </div>
+          ) : results.length === 0 ? (
+            <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
               No global results found for "{query}".
             </div>
           ) : (
-            <div style={{ padding: '0.5rem 0' }}>
-              <div style={{ padding: '0 0.75rem 0.5rem', fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div>
+              <div style={{ padding: '4px 16px 8px', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Search Results ({results.length})
               </div>
               {results.map(res => (
@@ -130,7 +153,7 @@ export default function GlobalSearchBar() {
                   key={`${res.type}-${res.id}`}
                   onClick={() => handleSelect(res.url)}
                   style={{
-                    padding: '0.75rem 1rem',
+                    padding: '10px 16px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -146,7 +169,7 @@ export default function GlobalSearchBar() {
                     <div style={{ color: 'var(--text-primary)', fontSize: '0.9rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {res.title}
                     </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {res.subtitle}
                     </div>
                   </div>
@@ -167,7 +190,7 @@ export default function GlobalSearchBar() {
             </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

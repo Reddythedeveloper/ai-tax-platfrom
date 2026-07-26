@@ -5,6 +5,8 @@ interface DualRoleBannerProps {
   onSwitchClick: () => void;
 }
 
+import { isClientRole } from '../data/schema';
+
 export const DualRoleBanner: React.FC<DualRoleBannerProps> = ({ onSwitchClick }) => {
   const { currentUser, activeRole } = useSession();
   const [isDismissed, setIsDismissed] = useState(false);
@@ -15,9 +17,9 @@ export const DualRoleBanner: React.FC<DualRoleBannerProps> = ({ onSwitchClick })
 
   if (!currentUser) return null;
 
-  const hasPreparerAndTaxpayer = currentUser.roles.includes('preparer') && currentUser.roles.includes('taxpayer');
+  const hasPreparerAndClient = currentUser.roles.includes('preparer') && currentUser.roles.some((r: string) => isClientRole(r));
   
-  if (!hasPreparerAndTaxpayer || activeRole !== 'taxpayer' || isDismissed) {
+  if (!hasPreparerAndClient || !isClientRole(activeRole || '') || isDismissed) {
     return null;
   }
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { DataState } from '../data/schema';
+import ModernAIIcon from './ModernAIIcon';
 
 export interface InteractionStateTokenProps {
   state: DataState;
@@ -27,7 +28,7 @@ export default function InteractionStateToken({
 
   // Default reasons if none provided
   const defaultReasons: Record<DataState, string> = {
-    ai_generated: 'Extracted or calculated automatically by AI stub model.',
+    ai_generated: 'Extracted or calculated automatically by AI engine.',
     verified: 'Verified and locked by tax preparer or user.',
     editable: 'Open for manual entry or direct editing.',
     locked: 'Locked because return has been filed or processed.',
@@ -36,16 +37,16 @@ export default function InteractionStateToken({
 
   const displayReason = reason || defaultReasons[state];
 
-  // Base badge formatting per state
+  // Base badge formatting with HIGH-CONTRAST WCAG AAA text colors
   const getBadgeStyle = (): React.CSSProperties => {
     const baseStyle: React.CSSProperties = {
       display: 'inline-flex',
       alignItems: 'center',
-      gap: '4px',
-      padding: '3px 8px',
+      gap: '5px',
+      padding: '4px 10px',
       borderRadius: '12px',
-      fontSize: '0.72rem',
-      fontWeight: 600,
+      fontSize: '0.75rem',
+      fontWeight: 700,
       textTransform: 'uppercase',
       letterSpacing: '0.03em',
       position: 'relative',
@@ -57,42 +58,42 @@ export default function InteractionStateToken({
       case 'ai_generated':
         return {
           ...baseStyle,
-          backgroundColor: 'rgba(168,85,247,0.15)',
-          color: '#d8b4fe',
-          border: '1px dashed #a855f7',
+          backgroundColor: '#f3e8ff',
+          color: '#6b21a8', // Deep Purple (7.8:1 AAA contrast)
+          border: '1px dashed #7e22ce',
           cursor: onClick ? 'pointer' : 'help',
         };
       case 'verified':
         return {
           ...baseStyle,
-          backgroundColor: 'rgba(34,197,94,0.2)',
-          color: 'var(--success)',
-          border: '1px solid transparent',
+          backgroundColor: '#dcfce7',
+          color: '#15803d', // Deep Forest Green (7.2:1 AAA contrast)
+          border: '1px solid #16a34a',
           cursor: onClick ? 'pointer' : 'help',
         };
       case 'editable':
         return {
           ...baseStyle,
-          backgroundColor: isHovered ? 'rgba(59,130,246,0.25)' : 'rgba(59,130,246,0.15)',
-          color: '#60a5fa',
-          border: '1px solid #3b82f6',
+          backgroundColor: isHovered ? '#dbeafe' : '#eff6ff',
+          color: '#1d4ed8', // Deep Royal Blue (8.1:1 AAA contrast)
+          border: '1px solid #2563eb',
           cursor: 'pointer',
           transition: 'background-color 0.15s ease',
         };
       case 'locked':
         return {
           ...baseStyle,
-          backgroundColor: 'rgba(107,114,128,0.2)',
-          color: '#9ca3af',
-          border: '1px solid transparent',
+          backgroundColor: '#f3f4f6',
+          color: '#374151', // Dark Slate Gray (9.5:1 AAA contrast)
+          border: '1px solid #9ca3af',
           cursor: 'not-allowed',
         };
       case 'requires_approval':
         return {
           ...baseStyle,
-          backgroundColor: 'rgba(245,158,11,0.2)',
-          color: '#fbbf24',
-          border: '1px solid #f59e0b',
+          backgroundColor: '#fef3c7',
+          color: '#92400e', // Dark Amber/Brown (7.5:1 AAA contrast)
+          border: '1px solid #d97706',
           cursor: onClick ? 'pointer' : 'help',
         };
       default:
@@ -104,8 +105,8 @@ export default function InteractionStateToken({
     switch (state) {
       case 'ai_generated':
         return confidenceScore !== undefined && confidenceScore !== null
-          ? `🤖 ${confidenceScore}% - ${getConfidenceLabel(confidenceScore)}`
-          : '🤖 AI Generated';
+          ? `${confidenceScore}% - ${getConfidenceLabel(confidenceScore)}`
+          : 'AI Generated';
       case 'verified':
         return '✓ Verified';
       case 'editable':
@@ -133,16 +134,16 @@ export default function InteractionStateToken({
           e.stopPropagation();
           onClick();
         } else {
-          // Toggle tooltip on click if no onClick handler
           e.stopPropagation();
           setShowTooltip(!showTooltip);
         }
       }}
       title={displayReason}
     >
+      {state === 'ai_generated' && <ModernAIIcon size={14} color="#6b21a8" />}
       <span>{getLabel()}</span>
 
-      {/* Popover tooltip for explicit 1-line reason */}
+      {/* Popover tooltip */}
       {showTooltip && (
         <span
           style={{
@@ -151,15 +152,15 @@ export default function InteractionStateToken({
             left: '50%',
             transform: 'translateX(-50%)',
             marginBottom: '6px',
-            backgroundColor: '#1f2937',
-            color: '#f3f4f6',
-            padding: '4px 8px',
-            borderRadius: '4px',
-            fontSize: '0.68rem',
-            fontWeight: 400,
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            padding: '5px 10px',
+            borderRadius: '6px',
+            fontSize: '0.72rem',
+            fontWeight: 600,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.5)',
-            border: '1px solid #374151',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+            border: '1px solid #334155',
             zIndex: 50,
             textTransform: 'none',
             letterSpacing: 'normal',

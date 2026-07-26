@@ -10,7 +10,7 @@ export const clientStatusLabels: Record<string, string> = {
 
 export const getStatusLabel = (status: string, activeRole: string) => {
   // If staff, return raw status (formatted nicely)
-  if (activeRole === 'preparer' || activeRole === 'reviewer' || activeRole === 'admin') {
+  if (activeRole === 'preparer' || activeRole === 'reviewer') {
     return status.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   }
   

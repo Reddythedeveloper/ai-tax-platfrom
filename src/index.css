@@ -1,25 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-  --bg: #0f1117;
-  --surface: #1a1d27;
-  --surface-elevated: #242736;
-  --border: #2e3348;
-  --text-primary: #e8eaed;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --accent-subtle: rgba(99, 102, 241, 0.1);
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --danger-subtle: rgba(239, 68, 68, 0.1);
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-body {
+:root {
+  /* Google Material Light Design Tokens (High-Contrast AAA Compliant) */
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --surface-hover: #e2e8f0;
+  --border: #cbd5e1;
+  --border-focus: #1a73e8;
+  
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  
+  /* Material Blue Accent */
+  --accent: #1a73e8;
+  --accent-hover: #1557b0;
+  --accent-subtle: rgba(26, 115, 232, 0.08);
+  --accent-light: #e8f0fe;
+  
+  /* High Contrast Status Colors */
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --purple: #7e22ce;
+  --purple-bg: #f3e8ff;
+
+  /* Unified Typography System */
+  --font-size-xs: 0.75rem;    /* 12px - Small badges, status chips, meta labels */
+  --font-size-sm: 0.82rem;    /* 13px - Table cells, inputs, buttons, list items */
+  --font-size-base: 0.9rem;   /* 14px - Primary body text, card content */
+  --font-size-md: 1rem;       /* 16px - Section headers, card titles */
+  --font-size-lg: 1.25rem;    /* 20px - Sub-headings, modal titles */
+  --font-size-xl: 1.5rem;     /* 24px - Page headings, main titles */
+
+  /* Material Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+html, body {
   margin: 0;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Roboto', 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   background-color: var(--bg);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -33,41 +63,31 @@ body {
   flex-direction: column;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-a {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-a:hover {
-  color: var(--accent-hover);
-}
-
-/* Scrollbar */
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--bg);
 }
+
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: #cbd5e1;
   border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: #94a3b8;
 }
 
-/* Utilities */
+/* Focus and Transition Utilities */
 .focus-ring:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
 .transition-all {
-  transition: all 0.2s ease-in-out;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
